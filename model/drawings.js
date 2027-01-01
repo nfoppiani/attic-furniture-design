@@ -7,6 +7,9 @@ var AlcoveDrawings = (function () {
   "use strict";
   var W = 420, H = 297, INK = "#1b2422", EST = "#b45200", CALC = "#66736e", ZOCC = "#bcd3ec", WOOD = "#ead9b5", FRAME = "#c99a78";
 
+  /** Height of the low part of the wardrobe: it can be adjusted a little to match the library. */
+  function low(m) { return m.modules.filter(function (q) { return q.key === "war1"; })[0].top; }
+
   function cm(mm) { return (Math.round(mm * 10) / 100).toFixed(Math.abs(mm % 1) > 0.01 ? 2 : 1).replace(".", ","); }
   function f(n) { return (Math.round(n * 100) / 100).toString(); }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
@@ -250,7 +253,7 @@ var AlcoveDrawings = (function () {
       });
       m.screws.forEach(function (q) { var x = X(q.head[0]), y = Y(q.head[2]); g.line(x - 1.2, y, x + 1.2, y, 0.3, "#c8102e"); g.line(x, y - 1.2, x, y + 1.2, 0.3, "#c8102e");
         g.text(x + (q.dir[0] < 0 ? -2 : q.dir[0] > 0 ? 2 : 1.5), y - 1.4, q.id, 2.6, { color: "#c8102e", bold: true, anchor: q.dir[0] < 0 ? "end" : "start" }); });
-      if (m.rod && !m.rod.closed) g.dimV(Y(p.rod_height), Y(p.wardrobe_height), X(rx + 900), calc(p.rod_height - p.wardrobe_height));
+      if (m.rod && !m.rod.closed) g.dimV(Y(p.rod_height), Y(low(m)), X(rx + 900), calc(p.rod_height - low(m)));
     });
 
     add("sezioni-e-misure", "Sezioni laterali e scheda delle misure", "1:10", function (g) {
@@ -267,7 +270,7 @@ var AlcoveDrawings = (function () {
       g.dimV(L[1](r.height), L[1](0), L[0](360), M.L);
       if (m.rod) { var x = R[0](m.rod.distance), y = R[1](p.rod_height); g.poly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return [x + 1.25 * Math.cos(i * Math.PI / 6), y + 1.25 * Math.sin(i * Math.PI / 6)]; }), "#d5dadc", 0.3);
         g.dimH(R[0](0), x, y - 5, M.R, undefined, y, 1); g.dimV(y, R[1](0), R[0](Math.max(340, p.wardrobe_depth + 50)), M.Q, x); }
-      if (p.build_what !== "Solo libreria") { var tall = m.rod && m.rod.closed ? r.height + 60 : p.wardrobe_height + 60; g.dimH(R[0](0), R[0](p.wardrobe_depth), R[1](tall), calc(p.wardrobe_depth), undefined, R[1](tall - 60)); }
+      if (p.build_what !== "Solo libreria") { var tall = m.rod && m.rod.closed ? r.height + 60 : low(m) + 60; g.dimH(R[0](0), R[0](p.wardrobe_depth), R[1](tall), calc(p.wardrobe_depth), undefined, R[1](tall - 60)); }
       var x0 = 172, y0 = 18, rowH = 9.6, cols = [0, 9, 102, 124, 160, 196, 232];
       g.text(x0, y0, "Scheda delle misure", 4.2, { bold: true });
       g.text(x0, y0 + 5, "Misurare in tre punti e scrivere tutti i valori, in cm con i millimetri.", 3);

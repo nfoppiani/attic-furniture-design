@@ -6,7 +6,15 @@
   "kerf": 0.2,
   "hanging_front": "Aperta",
   "wardrobe_front": "Ante a cerniera",
-  "wardrobe_depth": 250,
+  "wardrobe_depth": 210,
   "divider": "Comodino semplice",
-  "sleep_shift": 300
+  "sleep_shift": 300,
+  "night_open": "Da tutti e due i lati",
+  "night_height": 450,
+  "night_out": 150,
+  "wardrobe_shelves": 3,
+  "movable_shelves": 5,
+  "wardrobe_height": 1055,
+  "front_recess": 5,
+  "end_length": 180
 }

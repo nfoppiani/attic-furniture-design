@@ -24,6 +24,7 @@ var AlcoveModel = (function () {
 
   var HINGED = "Ante a cerniera", SLIDING = "Ante scorrevoli";
   var NO_DIVIDER = "Niente", STEPS = "Scaffali a gradoni", TABLE = "Comodino semplice", HANGING = "Ripiani sospesi a cavi";
+  var SAME = "Simmetrici", OWN = "Indipendenti";
   var BED_SIDE = "Solo verso il letto", BOTH_SIDES = "Da tutti e due i lati";
   var OPEN_RAIL = "Aperta", CABINET = "Armadio chiuso fino in alto";
 
@@ -50,6 +51,7 @@ var AlcoveModel = (function () {
     num("alcove_width", G.left, "Larghezza, dal filo dello zoccoletto", 780, 400, 1600, 1, "mm"),
     num("alcove_depth", G.left, "Profondità, dal filo dello zoccoletto", 200, 170, 600, 1, "mm"),
     num("front_recess", G.lib, "Libreria arretrata dal filo del muro (negativo = sporge)", 5, -200, 40, 1, "mm"),
+    pick("end_match", G.lib, "Ripiani aperti ai due lati della porta", [SAME, OWN]),
     num("lib_short", G.lib, "Libreria più stretta della nicchia: spazio libero verso la porta", 0, 0, 300, 5, "mm"),
     num("end_length", G.lib, "Lunghezza dei ripiani aperti verso la porta", 180, 120, 350, 1, "mm"),
     num("fixed_shelves", G.joint, "Libreria: ripiani fissi intermedi", 1, 0, 3, 1, ""),
@@ -142,8 +144,8 @@ var AlcoveModel = (function () {
     num("pillar_width", G.ctxW, "Pilastro con il quadro: larghezza", 550, 100, 1200, 10, "mm", true),
     num("pillar_depth", G.ctxW, "Pilastro con il quadro: sporgenza", 350, 20, 800, 10, "mm", true),
 
-    num("pitch", G.joint, "Libreria: passo di regolazione dei ripiani", 75, 40, 150, 1, "mm"),
-    num("wardrobe_pitch", G.joint, "Guardaroba: passo di regolazione dei ripiani", 55, 40, 150, 1, "mm"),
+    num("pitch", G.joint, "Libreria: passo di regolazione dei ripiani, circa", 75, 40, 150, 1, "mm"),
+    num("wardrobe_pitch", G.joint, "Guardaroba: passo di regolazione dei ripiani, circa", 55, 40, 150, 1, "mm"),
     num("beam_height", G.joint, "Altezza travetti sotto i ripiani (0 = nessuno)", 30, 0, 60, 1, "mm"),
     num("brace_height", G.joint, "Altezza travetto posteriore dei ripiani fissi", 80, 0, 150, 1, "mm"),
     num("load", G.joint, "Carico per metro di ripiano", 40, 0, 60, 1, "kg/m"),
@@ -277,6 +279,20 @@ var AlcoveModel = (function () {
     return x <= start || !p.slope_run ? p.alcove_height : Math.max(Math.min(p.slope_lowest, p.alcove_height), p.alcove_height - (x - start) * p.slope_drop / p.slope_run);
   }
 
+  /** Undersides of evenly spaced shelves from bottom to top, and which of them are the fixed ones. */
+  function evenLevels(bottom, top, fixed, movable) {
+    var n = fixed + movable + 1, step = (top - bottom) / n, all = [], still = [];
+    for (var i = 0; i <= n; i++) all.push(bottom + step * i);
+    for (i = 1; i <= fixed; i++) still.push(Math.round(i * n / (fixed + 1)));
+    return { step: step, all: all, fixed: still };
+  }
+
+  /** Heights from the floor of the evenly spaced shelves of the library. */
+  function libraryLevels(p) {
+    var t = p.material_thickness / p.scale;
+    return evenLevels(p.zoccoletto_height + p.zoccoletto_gap + EDGE, p.alcove_height - p.ceiling_gap - EDGE - t, p.fixed_shelves, p.movable_shelves).all;
+  }
+
   /* ---------- press-fit carcass ---------- */
 
   /**
@@ -288,6 +304,7 @@ var AlcoveModel = (function () {
    * c.doors (HINGED or SLIDING) assumes there are no fixed middle shelves.
    * c.base puts the unit on top of a lower one of that height: no feet, no movable
    * shelves, c.seam is the distance from the wall where the units below meet.
+   * c.endAt, if given, are the heights from the floor to follow with the open end shelves.
    * c.end is null for a plain unit whose free side touches the next unit.
    */
   function buildCarcass(p, c) {
@@ -344,14 +361,15 @@ var AlcoveModel = (function () {
     }
 
     /* Heights below are measured from the bottom of the side panels. */
-    var bottom = EDGE, top = h - EDGE - t, fixed = [];
-    for (i = 1; i <= c.fixed; i++) fixed.push(bottom + (top - bottom) * i / (c.fixed + 1) + c.shift);
+    var bottom = EDGE, top = h - EDGE - t, even = evenLevels(bottom, top, c.fixed, c.movable);
+    var fixed = even.fixed.map(function (j) { return even.all[j] + c.shift; });
     var allFixed = [{ v: bottom, beam: 0, deep: 0 }].concat(
       fixed.map(function (v) { return { v: v, beam: beam, deep: brace }; }), [{ v: top, beam: beam, deep: brace }]);
 
-    /* Regular grid of possible undersides for movable shelves. */
-    var grid = [];
-    if (!stacked) for (var g = bottom + t + c.pitch; g < top; g += c.pitch) grid.push(g);
+    /* Regular grid of possible undersides for movable shelves. Its step divides the distance
+       between evenly spaced shelves, so that they can really be even. */
+    var grid = [], parts1 = Math.max(1, Math.min(Math.round(even.step / c.pitch), Math.floor(even.step / 40))), step = even.step / parts1;
+    if (!stacked) for (k = 1; k < parts1 * (even.all.length - 1); k++) grid.push(bottom + step * k);
     var usable = grid.filter(function (v) {
       return allFixed.every(function (f) { return v - CLIP.tabTop + 8 < f.v - f.deep || v - CLIP.tabBottom - 8 > f.v + t; });
     });
@@ -359,18 +377,6 @@ var AlcoveModel = (function () {
     var allowed = usable.filter(function (v) {
       return allFixed.every(function (f) { return v + t <= f.v - f.deep || v - under >= f.v + t; });
     });
-    function evenly(count) {
-      // Put each extra shelf in whichever compartment has the largest spacing.
-      var out = [], cells = allFixed.slice(1).map(function (f, j) { return { lo: allFixed[j].v, hi: f.v, n: 0 }; });
-      for (var a = 0; a < count; a++) {
-        cells.sort(function (a, b) { return (b.hi - b.lo) / (b.n + 1) - (a.hi - a.lo) / (a.n + 1) || a.lo - b.lo; });
-        cells[0].n++;
-      }
-      cells.sort(function (a, b) { return a.lo - b.lo; }).forEach(function (q) {
-        for (var j = 1; j <= q.n; j++) out.push(z0 + q.lo + (q.hi - q.lo) * j / (q.n + 1));
-      });
-      return out;
-    }
     function snap(wanted) {
       var out = [];
       wanted.forEach(function (z) {
@@ -383,7 +389,7 @@ var AlcoveModel = (function () {
       });
       return out;
     }
-    var regular = snap(evenly(c.movable));
+    var regular = snap(even.all.slice(1, -1).filter(function (v, j) { return even.fixed.indexOf(j + 1) < 0; }).map(function (v) { return v + z0; }));
     var placed = c.heights.length >= c.movable ? snap(c.heights.slice(0, c.movable)) : regular;
     if (placed.length < c.movable) check("fail", "troppi ripiani per questa altezza: oltre a quelli fissi ne entrano solo " + placed.length + ".");
 
@@ -392,6 +398,7 @@ var AlcoveModel = (function () {
     var endLevels = shelved ? allFixed.map(function (f) { return f.v; }).concat(regular).sort(function (a, b) { return a - b; }) : [];
     // On a stacked unit the lowest open shelf is the top one of the unit below.
     if (stacked && shelved) endLevels = [1, 2, 3, 4].map(function (j) { return bottom + (top - bottom) * j / 4; });
+    if (shelved && c.endAt) endLevels = (stacked ? [] : [bottom]).concat(c.endAt.map(function (z) { return z - z0; }).filter(function (v) { return v > bottom + 120 && v < top - 120; }), [top]);
 
     /* Splices, needed when a part is longer than the laser bed. */
     var bed = Math.max(p.bed_length, p.bed_width) - 2 * BED_MARGIN;
@@ -820,22 +827,26 @@ var AlcoveModel = (function () {
   /** Two units side by side, mirrored so that the open end faces the door, plus the rail. */
   function buildWardrobe(p, room) {
     var total = room.endX - room.rightX - p.wardrobe_short, shelved = p.end_style === ROUND || p.end_style === TRI;
-    var bay = (total - (shelved ? p.wardrobe_end_length : 0)) / 2;
+    var same = shelved && p.end_match === SAME, endAt = same ? libraryLevels(p) : null, endLength = same ? p.end_length : p.wardrobe_end_length;
+    // Nearly the height of a library shelf: make it exactly that, so that the two sides match.
+    var over = EDGE + p.material_thickness / p.scale, height = p.wardrobe_height;
+    if (same) endAt.forEach(function (z) { if (Math.abs(z + over - p.wardrobe_height) <= 15) height = z + over; });
+    var bay = (total - (shelved ? endLength : 0)) / 2;
     function unit(key, from, width, wall, end, backFrom) {
-      return buildCarcass(p, { key: key, name: "Guardaroba", x: room.endX - from, mirror: true, width: width, height: p.wardrobe_height, ceiling: false,
-        front: p.wardrobe_depth, wall: wall, end: end, endLength: p.wardrobe_end_length, fixed: 0, shift: 0,
+      return buildCarcass(p, { key: key, name: "Guardaroba", x: room.endX - from, mirror: true, width: width, height: height, ceiling: false,
+        front: p.wardrobe_depth, wall: wall, end: end, endAt: endAt, endLength: endLength, fixed: 0, shift: 0,
         movable: p.wardrobe_shelves, heights: p.wardrobe_heights, pitch: p.wardrobe_pitch, backScrews: 2, tag: "D", doors: p.wardrobe_front === "Aperto" ? null : p.wardrobe_front, fromWall: from, backFrom: backFrom, wallDepth: room.rightDepth });
     }
     var out = [unit("war1", 0, bay, true, null, 0), unit("war2", bay, total - bay, false, p.end_style, 2)];
 
     // Hangers hang at an angle, because a hanger is wider than twice the rail distance.
     var a = p.rod_distance, sin = Math.min(1, (a - 15) / (HANGER / 2)), cos = Math.sqrt(1 - sin * sin), closed = p.hanging_front === CABINET;
-    var reach = a + HANGER / 2 * sin + 15, from = room.rightX + 30, to = room.endX, floor = p.wardrobe_height;
+    var reach = a + HANGER / 2 * sin + 15, from = room.rightX + 30, to = room.endX, floor = height;
     if (closed) {
       // The top stays below the lowest point of the ceiling, so the doors can be plain rectangles.
       var high = Math.min(p.telaio_height, room.lowEnd - p.ceiling_gap);
-      var upper = buildCarcass(p, { key: "war3", name: "Armadio alto", x: room.endX, mirror: true, width: total, height: high, ceiling: false, base: p.wardrobe_height, seam: bay,
-        front: p.wardrobe_depth, wall: true, end: p.end_style, endLength: p.wardrobe_end_length, fixed: 0, shift: 0, movable: 0, heights: [], pitch: p.wardrobe_pitch,
+      var upper = buildCarcass(p, { key: "war3", name: "Armadio alto", x: room.endX, mirror: true, width: total, height: high, ceiling: false, base: height, seam: bay,
+        front: p.wardrobe_depth, wall: true, end: p.end_style, endAt: endAt, endLength: endLength, fixed: 0, shift: 0, movable: 0, heights: [], pitch: p.wardrobe_pitch,
         backScrews: 3, tag: "A", doors: HINGED, fromWall: 0, backFrom: 4, wallDepth: room.rightDepth, pins: out[0].info.pins.concat(out[1].info.pins), roof: function (x) { return ceilingAt(p, room, x); }, bends: p.slope_run ? [room.endX - p.slope_run] : [] });
       out.push(upper);
       from = upper.info.inner[0] + 3; to = upper.info.inner[1] - 3; floor = upper.info.levels[0].z + p.material_thickness / p.scale;
@@ -848,7 +859,7 @@ var AlcoveModel = (function () {
     var usable = to - from - HANGER * cos, n = Math.max(0, Math.floor(usable * sin / 40) + 1), clear = p.rod_height - floor;
     var slope = p.slope_run ? p.slope_drop : 0;
     out[0].checks.push({ level: "ok", text: "Tubo: grucce a circa " + (Math.asin(sin) * 180 / Math.PI).toFixed(0) + "° dal muro, posto per circa " + n + " camicie, che arrivano a " + it1(reach / 10) + " cm dal muro." });
-    out[0].checks.push({ level: clear >= 1000 ? "ok" : "warn", text: "Tubo: " + it1(clear / 10) + " cm liberi sotto (per camicie e giacche ne servono circa 100)." });
+    out[0].checks.push({ level: clear >= 980 ? "ok" : "warn", text: "Tubo: " + it1(clear / 10) + " cm liberi sotto (per camicie e giacche ne servono circa 100)." });
     if (p.rod_height > p.alcove_height - slope - 60) out[0].checks.push({ level: "warn", text: "Tubo: troppo vicino al soffitto inclinato nell'angolo destro." });
     out[0].checks.push({ level: "ok", text: "Guardaroba: profondità utile dei ripiani " + it1(out[0].info.useful / 10) + " cm." });
     if (closed || p.wardrobe_front === HINGED) out[0].checks.push({ level: "ok", text: "Ante: girano su perni di legno; due battute le fermano in chiusura e portano le calamite." });

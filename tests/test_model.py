@@ -25,6 +25,9 @@ VARIANTS = {
     "wardrobe-openings": {**WAR, "end_style": "Fianco con aperture"},
     "library-12mm": {**LIB, "material_thickness": 12},
     "wardrobe-12mm-deep": {**WAR, "material_thickness": 12, "wardrobe_depth": 400, "wardrobe_height": 1200},
+    "default": json.loads((ROOT / "params" / "wood.json").read_text()),
+    "cabinet-symmetric": {**WAR, **CABINET, "movable_shelves": 5, "wardrobe_height": 1055},
+    "ends-independent": {**WAR, "end_match": "Indipendenti"},
     "small-bed": {**LIB, "bed_length": 700, "bed_width": 450},
     "no-beams": {**LIB, "beam_height": 0, "brace_height": 0, "load": 8},
     "wardrobe-hinged": {**WAR, "wardrobe_front": "Ante a cerniera"},
@@ -89,7 +92,7 @@ def test_stays_in_its_niche_and_clears_the_zoccoletto(name):
         library = part["module"] == "lib"
         x0, x1 = (0, room["doorX"] - p["lib_short"]) if library else (room["rightX"] + p["wardrobe_short"], room["endX"])
         depth = room["leftDepth"] - p["front_recess"] if library else p["wardrobe_depth"]
-        height = p["alcove_height"] if library or part["module"] == "war3" else p["wardrobe_height"]
+        height = p["alcove_height"] if library or part["module"] == "war3" else p["wardrobe_height"] + 15
         assert x0 <= box.min.X and box.max.X <= x1, part["id"]
         assert p["back_gap"] - 1e-6 <= back and front <= depth + 1e-6, part["id"]
         assert -1e-6 <= box.min.Z and box.max.Z <= height + 1e-6, part["id"]
@@ -450,3 +453,31 @@ def test_quote_request_matches_the_sheets(flat):
                 total += Polygon([(v.dxf.location.x, v.dxf.location.y) for v in e.vertices]).exterior.length
     assert shapes == request["shapes"]
     assert total / 1000 == pytest.approx(request["cut_m"], rel=1e-4)
+
+
+def world_levels(model, module, kind):
+    """Undersides of the shelves. A part may be drawn from either face, so look at where its thickness goes."""
+    parts = [q for q in model["parts"] if q["module"] == module and kind in q["id"] and "beam" not in q["id"] and "clip" not in q["id"]]
+    return sorted(q["origin"][2] + min(0, q["u"][0] * q["v"][1] - q["u"][1] * q["v"][0]) * q["thickness"] for q in parts)
+
+
+@pytest.mark.parametrize("fixed, movable", [(1, 4), (1, 5), (1, 6), (0, 3), (2, 5), (1, 9)])
+def test_library_shelves_are_evenly_spaced(fixed, movable):
+    levels = world_levels(build({**LIB, "fixed_shelves": fixed, "movable_shelves": movable}), "lib", "lib-shelf-")
+    gaps = [b - a for a, b in zip(levels, levels[1:])]
+    assert len(gaps) == fixed + movable + 1
+    assert max(gaps) - min(gaps) < 0.01
+
+
+def test_open_shelves_match_on_both_sides_of_the_door():
+    wood = json.loads((ROOT / "params" / "wood.json").read_text())
+    model = build(wood)
+    left, right = world_levels(model, "lib", "end-shelf"), world_levels(model, "war2", "end-shelf")
+    assert len(right) == 4 and right == pytest.approx(left[:4])
+    shape = {m: next(q["outline"] for q in model["parts"] if q["module"] == m and "end-shelf" in q["id"]) for m in ("lib", "war2")}
+    size = [[max(a[i] for a in s) - min(a[i] for a in s) for i in (0, 1)] for s in shape.values()]
+    assert size[0] == pytest.approx(size[1], abs=0.01)
+    inside = world_levels(model, "war1", "war1-shelf-")
+    gaps = [b - a for a, b in zip(inside, inside[1:])]
+    assert len(gaps) == 4 and max(gaps) - min(gaps) < 0.01
+    assert all(c["level"] != "fail" for c in model["checks"])

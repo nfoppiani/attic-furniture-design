@@ -913,9 +913,9 @@ const DECISIONS = [
     ["Ripiani sospesi", { divider: "Ripiani sospesi a cavi", sleep_shift: 300 }, { hang_out: WALL_GAP, hang_away: "Distanza dall'armadio", hang_shelves: "Numero di ripiani", night_height: "Altezza del ripiano più basso", hang_length: "Lunghezza", divider_depth: "Profondità", sleep_shift: BED }],
     ["Niente", { divider: "Niente", sleep_shift: 0 }, { sleep_shift: BED }]] },
   { title: "Vestiti appesi", keys: ["hanging_front"], focus: "war", options: [
-    ["Tubo a vista", { hanging_front: "Aperta", wardrobe_depth: 250 }], ["Armadio chiuso", { hanging_front: "Armadio chiuso fino in alto", wardrobe_depth: 330 }]] },
+    ["Tubo a vista", { hanging_front: "Aperta", wardrobe_depth: 210 }], ["Armadio chiuso", { hanging_front: "Armadio chiuso fino in alto", wardrobe_depth: 330 }]] },
   { title: "Ripiani del guardaroba", keys: ["wardrobe_front"], focus: "war", open: 0.45, options: [
-    ["Aperti", { wardrobe_front: "Aperto" }], ["Ante a cerniera", { wardrobe_front: "Ante a cerniera" }], ["Ante scorrevoli", { wardrobe_front: "Ante scorrevoli" }]], more: { wardrobe_shelves: count("wardrobe_shelves", 5, () => 1) } },
+    ["Aperti", { wardrobe_front: "Aperto" }], ["Ante a cerniera", { wardrobe_front: "Ante a cerniera" }], ["Ante scorrevoli", { wardrobe_front: "Ante scorrevoli", wardrobe_depth: p => Math.max(p.wardrobe_depth, 235) }]], more: { wardrobe_shelves: count("wardrobe_shelves", 5, () => 1) } },
   { title: "Misure del guardaroba", options: [], more: {
     wardrobe_depth: { label: OUT, ...CM, min: 0, max: 40, get: p => (p.wardrobe_depth - p.right_depth - p.zoccoletto_thickness) / 10, set: (p, n) => { p.wardrobe_depth = p.right_depth + p.zoccoletto_thickness + n * 10; } },
     wardrobe_short: wide("wardrobe_short", p => p.right_width + p.zoccoletto_thickness, 500), wardrobe_height: "Altezza della parte bassa" } },
@@ -923,7 +923,7 @@ const DECISIONS = [
     front_recess: { label: OUT, ...CM, min: 0, max: 20, get: p => Math.max(0, -p.front_recess / 10), set: (p, n) => { p.front_recess = n ? -n * 10 : 5; } },   // half a centimetre back looks flush even if the wall is not straight
     lib_short: wide("lib_short", p => p.alcove_width + p.zoccoletto_thickness, 300), movable_shelves: count("movable_shelves", 10, p => 1 + p.fixed_shelves) } },
   { title: "Fianchi verso la porta", keys: ["end_style"], focus: "both", options: [["Ripiani arrotondati", "Arrotondata"], ["Ripiani a triangolo", "A triangolo"], ["Fianco pieno", "Fianco pieno"], ["Fianco con aperture", "Fianco con aperture"]]
-    .map(([name, end_style], i) => [name, { end_style }, i < 2 ? { end_length: "Larghezza dei ripiani, libreria", wardrobe_end_length: "Larghezza dei ripiani, guardaroba" } : {}]) }
+    .map(([name, end_style], i) => [name, { end_style }, i < 2 ? { end_match: "Ai due lati della porta", end_length: "Larghezza dei ripiani", wardrobe_end_length: "Larghezza nel guardaroba, se indipendenti" } : {}]) }
 ];
 /** Settings shown next to the choices, so not repeated among the finer ones. */
 const BASIC = new Set(DECISIONS.flatMap(d => [d.more, ...d.options.map(o => o[2])]).flatMap(more => Object.keys(more || {})));
@@ -1193,6 +1193,8 @@ function describe(c) {
 
 let options = [], drawingToken = 0;
 const el = (tag, className, text, to) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; if (to) to.append(e); return e; };
+/** An option may depend on the current design, for example to be deep enough for its doors. */
+const changes = (set, p) => Object.fromEntries(Object.entries(set).map(([k, x]) => [k, typeof x === "function" ? x(p) : x]));
 function buildChoices() {
   DECISIONS.forEach(d => {
     const host = el("div", "choice", "", $("choices")); el("h2", "", d.title, host);
@@ -1210,7 +1212,7 @@ function buildChoices() {
     };
     d.options.forEach(([name, set, more]) => {
       const b = el("button", "option", "", grid), img = el("img", "", "", b); img.alt = ""; el("span", "", name, b);
-      b.onclick = () => { Object.assign(params, set); syncFields(); $("focus").value = d.focus; update(); tab("3d"); view("iso"); };
+      b.onclick = () => { Object.assign(params, changes(set, params)); syncFields(); $("focus").value = d.focus; update(); tab("3d"); view("iso"); };
       options.push(Object.assign({ d, b, img }, adjust(more, set)));
     });
     if (d.more) options.push(Object.assign({ d, always: true }, adjust(d.more, {})));
@@ -1230,7 +1232,7 @@ function drawChoices() {
     if (token !== drawingToken || !todo.length || current !== "3d") return;
     whenStill(() => {
       if (token !== drawingToken || current !== "3d") return;
-      const o = todo.shift(), p = Object.assign({}, params, o.set);
+      const o = todo.shift(), p = Object.assign({}, params, changes(o.set, params));
       try { o.img.src = snapshot(AlcoveModel.build(p), p, o.d); o.b.disabled = false; } catch (e) { o.b.disabled = true; o.b.title = e.message; }
       next();
     });
