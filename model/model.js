@@ -185,11 +185,12 @@ var AlcoveModel = (function () {
   var HANG_LOAD = 15;       // kg per metre on the shelves held by cables: light things only
   var E_PLY = 8000;         // MPa, conservative for birch plywood
   var SCREW_LENGTHS = [30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160];
+  var EDGES = ["laser", "sanded", "covered"];   // how the cut edges are finished, for the picture only
   var NEST_GAP = 4, BED_MARGIN = 5;
 
   function defaults() {
     // Shelf heights from the floor; an empty list spaces the shelves evenly.
-    var p = { shelf_heights: [], wardrobe_heights: [], color: "#e6cfa3" };
+    var p = { shelf_heights: [], wardrobe_heights: [], color: "#e6cfa3", edge: "laser" };
     SCHEMA.forEach(function (s) { p[s.key] = s.def; });
     return p;
   }
@@ -206,6 +207,7 @@ var AlcoveModel = (function () {
       } else if (typeof p[s.key] !== "number" || !isFinite(p[s.key])) throw new Error(s.key + " deve essere un numero");
     });
     if (!/^#[0-9a-f]{6}$/i.test(p.color)) throw new Error("color deve essere del tipo #rrggbb");
+    if (EDGES.indexOf(p.edge) < 0) throw new Error("edge deve essere uno di: " + EDGES.join(", "));
     if (p.scale <= 0 || p.material_thickness <= 0) throw new Error("Scala e spessore devono essere positivi");
     if (Math.min(p.pitch, p.wardrobe_pitch) < 40) throw new Error("Il passo di regolazione minimo è 40 mm");
     return p;

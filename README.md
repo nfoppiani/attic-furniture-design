@@ -23,7 +23,7 @@ Results go to `out/<name>/`:
 | `fit-test-*.dxf`, `.svg` | Small test piece to find the right press fit |
 | `parts.csv` | Parts list |
 
-The page opens on the **design**: a few choices with pictures (beside the bed, hanging clothes, wardrobe shelves, ends towards the door, library), each with the sizes that matter for it, and the 3D view. The wood colour is in the header, because it applies to everything. The remaining sizes are under **Altre misure**. The design stays in the browser between visits.
+The page opens on the **design**: a few choices with pictures (beside the bed, hanging clothes, wardrobe shelves, ends towards the door, library), each with the sizes that matter for it, and the 3D view. The wood colour is in the header, because it applies to everything. Next to it is the finish of the cut edges, which in plywood show the layers: darkened by the laser, sanded, or covered. Both only change the picture. The remaining sizes are under **Altre misure**. The design stays in the browser between visits.
 
 **Manda il tuo design** makes a link that holds the choices, a name and a comment after the `#`, so nothing is stored on a server. Opening the link shows that design. Values from a link are checked: unknown or out-of-range ones are ignored, and room measurements are never taken from it.
 

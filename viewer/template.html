@@ -52,6 +52,7 @@
   #sheets svg path, #sheets svg circle { stroke-width: 1px; vector-effect: non-scaling-stroke; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   #wood { display: flex; align-items: center; gap: 10px; }
+  #edgeRow { white-space: nowrap; }
   .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
   .swatch[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
   #custom { width: 34px; height: 26px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
@@ -116,7 +117,7 @@
     #controls { order: 2; flex: 1; border: 0; border-top: 1px solid var(--line); } #info { order: 3; width: auto; flex: 0 0 30%; border: 0; border-top: 1px solid var(--line); }
     #tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 10px; min-height: 0; } #tools .buttons { flex-wrap: nowrap; } #tools button, #tools label { white-space: nowrap; }
     body.workshop #tools { flex-wrap: wrap; overflow: visible; } #tip { display: none; }
-    button { min-height: 36px; } #wood { order: 1; width: 100%; } #wood > span { display: none; } .swatches { flex: 1; flex-wrap: nowrap; justify-content: space-between; } .swatch { min-height: 26px; }
+    button { min-height: 36px; } #wood { order: 1; width: 100%; flex-wrap: wrap; } #wood > span { display: none; } .swatches { flex: 1; flex-wrap: nowrap; justify-content: space-between; } .swatch { min-height: 26px; }
   }
 </style>
 </head>
@@ -126,7 +127,7 @@
   <nav id="tabs" class="buttons tech">
     <button id="tab3d" aria-pressed="true">Design</button><button id="tabJoints" aria-pressed="false">Pezzi e incastri</button><button id="tabDrawings" aria-pressed="false">Disegni e misure</button><button id="tabSheets" aria-pressed="false">Taglio e preventivo</button>
   </nav>
-  <div id="wood" data-tabs="3d"><span>Colore del legno</span><div class="swatches" id="swatches"></div></div>
+  <div id="wood" data-tabs="3d"><span>Colore del legno</span><div class="swatches" id="swatches"></div><label id="edgeRow">Bordi <select id="edge" title="Nel compensato il taglio mostra gli strati, e il laser lo scurisce"></select></label></div>
   <div class="buttons end"><button id="openDesign" class="tech">Apri un design</button><button id="restart">Ricomincia</button><button id="share" class="main">Manda il tuo design</button></div>
 </header>
 <div id="received" hidden><div><b></b><span></span></div><button>Chiudi</button></div>
@@ -237,6 +238,7 @@ const LABEL = { ok: "OK", warn: "Attenzione", fail: "Problema" };
 const PRESETS = { cardboard: "Cartone 1:3", wood: "Legno" };
 const FINISHES = [["Betulla naturale", "#e6cfa3"], ["Rovere", "#c49a66"], ["Ciliegio, come la porta", "#a8622f"], ["Noce", "#6f4a32"],
   ["Bianco", "#f4f2ec"], ["Grigio chiaro", "#b9bdbb"], ["Verde salvia", "#93a58d"], ["Blu notte", "#2f4058"], ["Antracite", "#3a3d40"]];
+const EDGES = [["laser", "Scuriti dal laser"], ["sanded", "Carteggiati, strati a vista"], ["covered", "Coperti, come le facce"]];
 const SHADE = { side: 0, fixed: 0.025, movable: 0.025, beam: -0.04, clip: -0.06, base: -0.05, door: 0.01 };
 const WORKSHOP = !!DATA.workshop;   // the page for who builds the furniture; friends get the one without technical parts
 const HELP = "Trascina per ruotare, scorri per ingrandire, punta un pezzo per vederne il nome";
@@ -315,6 +317,7 @@ function showMeasures() {
 }
 function setColor(c) { params.color = c; syncColor(); paint(); if (current === "3d") { drawChoices(); remember(); } }
 function syncColor() {
+  $("edge").value = params.edge;
   $("custom").value = params.color;
   document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.color === params.color));
 }
@@ -325,6 +328,8 @@ function buildColors() {
   });
   const c = document.createElement("input"); c.type = "color"; c.id = "custom"; c.title = "Altro colore"; c.setAttribute("aria-label", "Altro colore");
   c.oninput = () => setColor(c.value); $("swatches").append(c);
+  EDGES.forEach(([key, name]) => $("edge").append(new Option(name, key)));
+  $("edge").onchange = () => { params.edge = $("edge").value; setColor(params.color); };
 }
 
 let heightRows = [], heightKey = "";
@@ -475,7 +480,27 @@ function shared(key, make) {
   }
   return shapes.get(key);
 }
-function clear(group) { group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material) o.material.dispose(); }); group.clear(); }
+function clear(group) { group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material) materials(o).forEach(m => m.dispose()); }); group.clear(); }
+/** A part has two materials: the faces and the cut edges. */
+const materials = o => [].concat(o.material);
+/** The layers of plywood as the cut shows them: outer layers light, every second one darker. */
+const plies = {};
+function edgeMap(edge) {
+  if (edge === "covered") return null;
+  if (!plies[edge]) {
+    const c = document.createElement("canvas"), g = c.getContext("2d"), n = 7, [light, dark] = edge === "laser" ? ["#5a3c26", "#38241a"] : ["#e2c999", "#b08a5c"];
+    c.width = 4; c.height = 128;
+    for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? dark : light; g.fillRect(0, Math.round(i * 128 / n), 4, Math.ceil(128 / n)); }
+    plies[edge] = new THREE.CanvasTexture(c); plies[edge].encoding = THREE.sRGBEncoding; plies[edge].anisotropy = renderer.capabilities.getMaxAnisotropy();
+  }
+  return plies[edge];
+}
+function tint(mesh, color, map) {
+  const [face, side] = mesh.material;
+  face.color.copy(color);
+  if (!!side.map !== !!map) side.needsUpdate = true;
+  side.map = map; if (map) side.color.set(0xffffff); else side.color.copy(color);
+}
 function partColor(kind) {
   const c = new THREE.Color($("kinds").checked ? COLORS[kind] : params.color);
   if (!$("kinds").checked) c.offsetHSL(0, 0, SHADE[kind]);
@@ -483,7 +508,8 @@ function partColor(kind) {
 }
 function paint() {
   const dark = !$("kinds").checked && new THREE.Color(params.color).getHSL({}).l < 0.35;
-  partsGroup.children.forEach(m => { m.material.color.copy(partColor(m.userData.kind)); m.children[0].material.color.set(dark ? 0xb8b0a4 : 0x4a3a28); });
+  const map = $("kinds").checked ? null : edgeMap(params.edge);
+  partsGroup.children.forEach(m => { tint(m, partColor(m.userData.kind), map); m.children[0].material.color.set(dark ? 0xb8b0a4 : 0x4a3a28); });
   draw();
 }
 function meshFor(part) {
@@ -492,9 +518,11 @@ function meshFor(part) {
     part.holes.forEach(h => shape.holes.push(new THREE.Path(h.map(q => new THREE.Vector2(...q)))));
     part.circles.forEach(c => { const p = new THREE.Path(); p.absarc(c.x, c.y, c.r, 0, Math.PI * 2); shape.holes.push(p); });
     const g = new THREE.ExtrudeGeometry(shape, { depth: part.thickness, bevelEnabled: false, curveSegments: 6 });
+    const uv = g.attributes.uv, z = g.attributes.position, cut = g.groups[1];   // across the thickness, for the layers
+    for (let i = cut.start; i < cut.start + cut.count; i++) uv.setXY(i, 0.5, z.getZ(i) / part.thickness);
     return [g, new THREE.EdgesGeometry(g, 30)];
   });
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: partColor(part.kind) }));
+  const mesh = new THREE.Mesh(geo, [0, 1].map(() => new THREE.MeshLambertMaterial({ color: partColor(part.kind) })));
   mesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x4a3a28, transparent: true, opacity: 0.55 })));
   const u = new THREE.Vector3(...part.u), v = new THREE.Vector3(...part.v);
   mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, u.clone().cross(v)));
@@ -503,9 +531,10 @@ function meshFor(part) {
 }
 /** What the 3D view shows: the parts to cut and those still being studied. */
 const allParts = m => m.study ? m.parts.concat(m.study.parts) : m.parts;
+const fade = (mesh, on, opacity) => materials(mesh).forEach(m => { m.transparent = on; m.opacity = on ? opacity : 1; m.depthWrite = !on; m.needsUpdate = true; });
 function applyXray() {
   const on = $("xray").checked;
-  partsGroup.children.forEach(m => { m.material.transparent = on; m.material.opacity = on ? 0.22 : 1; m.material.depthWrite = !on; m.material.needsUpdate = true; });
+  partsGroup.children.forEach(m => fade(m, on, 0.22));
   draw();
 }
 function layoutParts() {
@@ -829,7 +858,7 @@ function hover(ev) {
   const hit = ray.intersectObjects(partsGroup.children, false)[0];
   if ((hit && hit.object) === pointed) return;
   pointed = hit && hit.object;
-  partsGroup.children.forEach(m => m.material.emissive.set(hit && m === hit.object ? 0x332211 : 0));
+  partsGroup.children.forEach(m => materials(m).forEach(q => q.emissive.set(hit && m === hit.object ? 0x332211 : 0)));
   if (hit) {
     const q = hit.object.userData, xs = q.outline.map(a => a[0]), ys = q.outline.map(a => a[1]);
     $("tip").textContent = q.name + ": " + (Math.max(...xs) - Math.min(...xs)).toFixed(0) + " × " + (Math.max(...ys) - Math.min(...ys)).toFixed(0) + " × " + it(q.thickness) + " mm";
@@ -1131,9 +1160,9 @@ function seeWhole(whole) {
   const names = chosen.joint ? chosen.joint.names : chosen.part ? [chosen.part.name] : [];
   partsGroup.children.forEach(m => {
     const on = names.includes(AlcoveJoints.baseName(m.userData.name)), w = whole && !on;
-    m.material.transparent = w; m.material.opacity = w ? 0.1 : 1; m.material.depthWrite = !w; m.material.needsUpdate = true;
+    fade(m, w, 0.1);
     m.children[0].material.opacity = w ? 0.12 : 0.55;
-    if (whole) m.material.color.set(on ? COLORS[m.userData.kind] : "#b9b3a8").convertSRGBToLinear();
+    if (whole) tint(m, new THREE.Color(on ? COLORS[m.userData.kind] : "#b9b3a8").convertSRGBToLinear(), null);
   });
   $("tip").textContent = whole ? "I pezzi a colori pieni sono quelli di questa scheda" : "Trascina per ruotare, scorri per ingrandire" + (chosen.joint && chosen.joint.pieces.some(q => q.cuts.length) ? ". Le facce scure sono tagliate solo per il disegno" : "");
   if (whole) view("iso", "both"); else draw();
@@ -1245,7 +1274,7 @@ const from64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g
 const DESIGN = AlcoveModel.SCHEMA.filter(q => !["measure", "make"].includes(AlcoveModel.LEVELS[q.group]));
 /** The choices only: never the room or the cutting settings. */
 function designOf(p) {
-  const d = { color: p.color };
+  const d = { color: p.color, edge: p.edge };
   DESIGN.forEach(q => { if (AlcoveModel.LEVELS[q.group] === "concept" || BASIC.has(q.key) || p[q.key] !== START[q.key]) d[q.key] = p[q.key]; });
   ["shelf_heights", "wardrobe_heights"].forEach(k => { if (p[k].length) d[k] = p[k]; });
   return d;
@@ -1258,6 +1287,7 @@ function withDesign(d) {
     if (q.options ? q.options.includes(v) : typeof v === "number" && isFinite(v)) p[q.key] = q.options ? v : Math.min(q.max, Math.max(q.min, v));
   });
   if (/^#[0-9a-f]{6}$/i.test(d.color)) p.color = d.color;
+  if (EDGES.some(q => q[0] === d.edge)) p.edge = d.edge;
   ["shelf_heights", "wardrobe_heights"].forEach(k => { if (Array.isArray(d[k])) p[k] = d[k].filter(v => typeof v === "number" && isFinite(v)).slice(0, 10); });
   AlcoveModel.build(p);
   return p;

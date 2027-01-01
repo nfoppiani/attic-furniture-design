@@ -282,7 +282,7 @@ def test_parts_inside_openings_are_cut_before_the_openings():
     assert nested > 0
 
 
-@pytest.mark.parametrize("bad", [{"nope": 1}, {"scale": 0}, {"end_style": "x"}, {"color": "red"}, {"alcove_width": None}])
+@pytest.mark.parametrize("bad", [{"nope": 1}, {"scale": 0}, {"end_style": "x"}, {"color": "red"}, {"edge": "x"}, {"alcove_width": None}])
 def test_bad_parameters_are_rejected(bad):
     with pytest.raises(Exception):
         build(bad)
