@@ -190,7 +190,7 @@ var AlcoveModel = (function () {
 
   function defaults() {
     // Shelf heights from the floor; an empty list spaces the shelves evenly.
-    var p = { shelf_heights: [], wardrobe_heights: [], color: "#e6cfa3", edge: "laser" };
+    var p = { shelf_heights: [], wardrobe_heights: [], color: "#e6cfa3", edge: "sanded" };
     SCHEMA.forEach(function (s) { p[s.key] = s.def; });
     return p;
   }
