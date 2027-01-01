@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Scegli i mobili, guardali in 3D e manda il tuo design.">
+<meta property="og:title" content="Progetta la mansarda">
+<meta property="og:description" content="Scegli i mobili, guardali in 3D e manda il tuo design.">
+<title>Progetta la mansarda</title>
+<style>
+  :root { --bg: #eef0ee; --panel: #fbfbf9; --ink: #23302c; --soft: #66736e; --line: #d5dad6; --accent: #1f6f5c; --warn: #a05a00; --fail: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template: auto auto minmax(0, 1fr) / 340px minmax(0, 1fr) auto; font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  #bar, #received { grid-column: 1 / -1; }
+  aside { background: var(--panel); overflow-y: auto; padding: 16px; grid-row: 3; }
+  main { grid-row: 3; }
+  #controls { border-right: 1px solid var(--line); }
+  #info { border-left: 1px solid var(--line); width: 300px; }
+  body:not(.workshop) .tech { display: none; }   /* the friends' page */
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 14px; margin: 20px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .row { margin: 8px 0; }
+  .row label { display: flex; justify-content: space-between; gap: 8px; }
+  .row .inputs { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=number], select { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
+  .measure { color: var(--warn); font-size: 12px; white-space: nowrap; }
+  .unit, .hint { color: var(--soft); font-size: 12px; }
+  button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .end { margin-left: auto; }
+  button:disabled { color: var(--soft); cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  main { position: relative; min-width: 0; display: flex; flex-direction: column; }
+  #bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #scene { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  #scene canvas { display: block; position: absolute; inset: 0; }
+  #tip { position: absolute; left: 14px; bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 5px 9px; pointer-events: none; }
+  .tag { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 4px; background: var(--panel); border: 1px solid currentColor; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  #drawings svg { width: 100%; height: auto; border: 1px solid var(--line); margin-bottom: 16px; }
+  #sheets, #drawings { flex: 1; overflow: auto; padding: 16px; }
+  #sheets figure { margin: 0 0 20px; }
+  #sheets figcaption { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  #sheets svg { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); }
+  #sheets svg path, #sheets svg circle { stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #wood { display: flex; align-items: center; gap: 10px; }
+  .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
+  .swatch[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #custom { width: 34px; height: 26px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .fixed { white-space: nowrap; }
+  [hidden] { display: none !important; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.check { padding: 6px 0 6px 10px; border-left: 3px solid var(--accent); margin: 6px 0; }
+  li.warn { border-color: var(--warn); } li.fail { border-color: var(--fail); }
+  li.check b { text-transform: capitalize; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td + td, th + th { text-align: right; padding-left: 6px; }
+  th { font-weight: 600; color: var(--soft); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  #error { color: var(--fail); font-weight: 600; }
+  #software { padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); color: var(--warn); }
+  #error:empty { display: none; }
+  #error { padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  body.full #controls, body.full #info, body.full #bar, body.full #received { display: none; }
+  body.full { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  body.full main { grid-row: 1; }
+  #received { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 16px; background: #e3efe9; border-bottom: 1px solid var(--line); }
+  #received span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 5.8em; overflow-y: auto; }
+  .choice { margin-bottom: 26px; }
+  .choice h2 { font-size: 16px; margin: 0 0 8px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .option { padding: 0; overflow: hidden; border-radius: 6px; text-align: left; display: flex; flex-direction: column; }
+  .option img { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--bg); object-fit: cover; }
+  .option span { padding: 6px 9px; line-height: 1.25; }
+  .option[aria-pressed=true] { box-shadow: 0 0 0 1px var(--accent); }
+  .adjust { margin-top: 10px; }
+  dialog { border: 1px solid var(--line); border-radius: 8px; padding: 20px; width: min(460px, calc(100vw - 24px)); color: inherit; background: var(--panel); }
+  dialog::backdrop { background: #1c2623a0; }
+  dialog h2 { font-size: 18px; }
+  dialog label { display: block; margin: 12px 0; }
+  dialog input, dialog textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; resize: vertical; }
+  dialog .measure { white-space: normal; }
+  #sent { min-height: 1.4em; margin: 10px 0 0; color: var(--accent); }
+  #tools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 48px; }
+  #tools label { display: flex; gap: 6px; align-items: center; }
+  #show { position: relative; border: 0; padding: 0; }
+  #show summary { font-weight: 400; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; background: #fff; }
+  #show > div { position: absolute; z-index: 3; top: 100%; left: 0; margin-top: 4px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; display: grid; gap: 6px; white-space: nowrap; }
+  #openRow input, #show input[type=range] { width: 110px; }
+  #show select { width: auto; }
+  #taking input { width: 200px; }
+  .pick { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; margin: 4px 0; padding: 4px; line-height: 1.25; }
+  .pick img { width: 72px; height: 54px; border-radius: 3px; background: var(--bg); display: block; }
+  .pick small { display: block; color: var(--soft); }
+  .pick[aria-pressed=true] small { color: inherit; }
+  #pieceInfo h2:first-child { font-size: 17px; }
+  #pieceInfo ol { margin: 0; padding-left: 20px; }
+  #pieceInfo li { margin: 4px 0; }
+  #pieceInfo p { margin: 0 0 8px; }
+  #pieceInfo .open { border-left: 3px solid var(--warn); padding-left: 10px; }
+  #pieceInfo .links { display: grid; gap: 6px; justify-items: start; }
+  .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; }
+  @media (max-width: 820px) {
+    body, body.full { display: flex; flex-direction: column; }
+    #bar { padding: 8px 12px; gap: 6px 10px; } h1 { font-size: 16px; }
+    main { order: 1; flex: 0 0 52%; } body.full main { flex: 1; }
+    #controls { order: 2; flex: 1; border: 0; border-top: 1px solid var(--line); } #info { order: 3; width: auto; flex: 0 0 30%; border: 0; border-top: 1px solid var(--line); }
+    #tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 10px; min-height: 0; } #tools .buttons { flex-wrap: nowrap; } #tools button, #tools label { white-space: nowrap; }
+    body.workshop #tools { flex-wrap: wrap; overflow: visible; } #tip { display: none; }
+    button { min-height: 36px; } #wood { order: 1; width: 100%; } #wood > span { display: none; } .swatches { flex: 1; flex-wrap: nowrap; justify-content: space-between; } .swatch { min-height: 26px; }
+  }
+</style>
+</head>
+<body>
+<header id="bar">
+  <h1 id="title">Progetta la mansarda</h1>
+  <nav id="tabs" class="buttons tech">
+    <button id="tab3d" aria-pressed="true">Design</button><button id="tabJoints" aria-pressed="false">Pezzi e incastri</button><button id="tabDrawings" aria-pressed="false">Disegni e misure</button><button id="tabSheets" aria-pressed="false">Taglio e preventivo</button>
+  </nav>
+  <div id="wood" data-tabs="3d"><span>Colore del legno</span><div class="swatches" id="swatches"></div></div>
+  <div class="buttons end"><button id="openDesign" class="tech">Apri un design</button><button id="restart">Ricomincia</button><button id="share" class="main">Manda il tuo design</button></div>
+</header>
+<div id="received" hidden><div><b></b><span></span></div><button>Chiudi</button></div>
+<aside id="controls">
+  <section data-tabs="3d">
+    <div id="choices"></div>
+    <details><summary>Altre misure</summary><p class="hint">Vanno già bene così: servono solo a chi vuole rifinire.</p><div id="level-main"></div>
+      <details><summary>Altezza dei ripiani</summary><p class="hint">Il più basso è fisso, e nella libreria anche quello centrale.</p><div id="heights"></div><button id="auto">Distanzia in modo uniforme</button></details></details>
+  </section>
+  <section data-tabs="joints" hidden>
+    <h2>Come si uniscono</h2><div id="jointList"></div>
+    <h2>I pezzi di legno</h2><div id="partList"></div>
+    <h2>Da comprare</h2><div id="buyList"></div>
+  </section>
+  <section data-tabs="drawings" hidden>
+    <h2>Misure della stanza</h2>
+    <p class="hint">In cm. Sono fisse. <span class="measure">da misurare</span> indica quelle ancora stimate.</p>
+    <div id="measures"></div>
+  </section>
+  <section data-tabs="sheets" hidden>
+    <h2>Chiedi un preventivo</h2>
+    <p class="hint">I file DXF di tutti i pannelli, la prova degli incastri e il testo della richiesta, già compilato con i numeri di questo design.</p>
+    <div class="row"><label for="flat">Livelli nei file DXF</label><select id="flat"><option value="">Uno per ogni fase di taglio</option><option value="1">Uno solo (Godea)</option></select></div>
+    <div class="buttons"><button id="quoteZip" class="main">Scarica tutto (.zip)</button><button id="quoteText">Copia il testo</button></div><p id="quoted" role="status" class="hint"></p>
+    <h2>Materiale</h2><div class="buttons" id="presets"></div>
+    <p class="hint">Il modellino in cartone e i mobili veri nascono dallo stesso progetto.</p>
+    <div id="level-make"></div>
+  </section>
+</aside>
+<main>
+  <div id="tools" data-tabs="3d joints">
+    <div class="buttons" id="views" data-tabs="3d">
+      <button data-view="iso">Tutto</button><button data-view="room">Da dentro</button><button data-view="door">Dalla porta</button><button data-view="bed">Dal letto</button><button data-view="sofa">Dal divano</button><button data-view="top">Dall'alto</button>
+    </div>
+    <label id="openRow">Apri le ante <input type="range" id="open" min="0" max="1" step="0.01" value="0"></label>
+    <details id="show" class="tech" data-tabs="3d"><summary>Altro</summary><div>
+      <div class="buttons"><button data-view="front" data-keep>Fronte</button><button data-view="side" data-keep>Lato</button><button data-view="photo">Dal salotto</button></div>
+      <label>Inquadra <select id="focus"><option value="all">Tutta la parete</option><option value="both">I due mobili</option><option value="lib">Libreria</option><option value="war">Guardaroba</option><option value="div">Accanto al letto</option></select></label>
+      <label>Esplodi <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+      <label><input type="checkbox" id="walls" checked> Stanza e porta</label>
+      <label><input type="checkbox" id="furniture" checked> Arredi</label>
+      <label><input type="checkbox" id="books" checked> Libri e vestiti</label>
+      <label><input type="checkbox" id="screwTags"> Sigle delle viti</label>
+      <label><input type="checkbox" id="xray"> Legno trasparente</label>
+      <label><input type="checkbox" id="kinds"> Colora per tipo di pezzo</label>
+    </div></details>
+    <div class="buttons" data-tabs="joints" hidden><button id="seeClose" aria-pressed="true">Da vicino</button><button id="seeWhole" aria-pressed="false">Dov'è nel mobile</button></div>
+    <label id="taking"><span id="takingName">Smonta</span> <input type="range" id="apart" min="0" max="1" step="0.01" value="0"></label>
+    <button id="play">Mostra il montaggio</button>
+    <button id="fullscreen" class="end" aria-pressed="false">Schermo intero</button>
+  </div>
+  <div id="error" role="alert"></div>
+  <div id="software" hidden>Il browser sta disegnando senza scheda grafica, quindi il 3D può andare a scatti. In Chrome: Impostazioni → Sistema → «Usa accelerazione grafica». <button>Chiudi</button></div>
+  <div id="scene" data-tabs="3d joints"><div id="tip"></div></div>
+  <div id="sheets" data-tabs="sheets" hidden></div>
+  <div id="drawings" data-tabs="drawings" hidden><p><button id="print">Stampa o salva in PDF (A3)</button></p><div id="drawingList"></div></div>
+</main>
+<aside id="info" class="tech">
+  <section data-tabs="3d">
+    <h2>Da controllare</h2><ul id="checks"></ul><details id="passed"><summary></summary><ul></ul></details>
+    <h2>Numeri</h2><table id="brief"></table>
+    <details><summary>Spazi liberi tra i ripiani</summary><table id="levels"></table></details>
+    <h2>Dettagli costruttivi</h2><div id="level-detail"></div>
+  </section>
+  <section data-tabs="joints" id="pieceInfo" hidden></section>
+  <section data-tabs="drawings" hidden>
+    <h2>Errori che il progetto assorbe</h2><table id="tolerances"></table>
+    <h2>Viti</h2><p id="screwSummary"></p><table id="screws"></table>
+    <p class="hint">Posizioni in cm del centro dei fori, dai muri nudi e dal pavimento. La profondità di foratura (mm) è nel muro pieno: aggiungere l'intonaco e verificarla sulla confezione dei tasselli.</p>
+  </section>
+  <section data-tabs="sheets" hidden>
+    <h2>Totali</h2><table id="stats"></table>
+    <h2>Prova degli incastri</h2><p class="hint">Un piccolo pezzo da tagliare per primo, per scegliere quanto stretti fare gli incastri.</p>
+    <button id="saveFit">Scarica DXF</button>
+    <h2>Pezzi</h2><table id="bom"></table>
+    <p class="hint">Per il file CAD, salvare il progetto ed eseguire <code>uv run alcove build file.json</code>.</p>
+  </section>
+</aside>
+<dialog id="open-design"><form method="dialog">
+  <h2>Apri un design</h2>
+  <label>Link ricevuto<input id="pasted" autocomplete="off" placeholder="https://…#d=…"></label><p id="pasteError" class="measure" role="alert"></p>
+  <div class="buttons"><button type="button" id="openPasted" class="main">Apri il link</button><button type="button" id="loadParams">Apri un file</button><button type="button" id="saveParams">Salva questo design in un file</button><button>Chiudi</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</form></dialog>
+<dialog id="send"><form method="dialog">
+  <h2>Manda il tuo design</h2>
+  <p>Il link contiene le tue scelte. Chi lo apre vede la stanza come l'hai pensata.</p>
+  <label>Il tuo nome<input id="author" maxlength="40" autocomplete="off"></label>
+  <label>Un commento, se vuoi<textarea id="note" rows="3" maxlength="400"></textarea></label>
+  <p id="local" class="measure" hidden>Questa copia è aperta dal tuo computer: il link funzionerà per gli altri solo quando la pagina sarà online.</p>
+  <label>Link<input id="link" readonly></label>
+  <div class="buttons"><button type="button" id="sendNow" class="main">Condividi</button><button type="button" id="copy" class="main">Copia il link</button><button type="button" id="photo">Scarica un'immagine</button><button>Chiudi</button></div>
+  <p id="sent" role="status"></p>
+</form></dialog>
+
+<script>/*{{THREE}}*/</script>
+<script>/*{{ORBIT}}*/</script>
+<script>/*{{MODEL}}*/</script>
+<script>/*{{DRAWINGS}}*/</script>
+<script>/*{{JOINTS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const BACK = "#d3dad8";
+const COLORS = { side: "#c99a5b", fixed: "#e0bd86", movable: "#5f9c8a", beam: "#b57f45", clip: "#c4533a", base: "#7d6a58", door: "#7f8fb5" };
+const LABEL = { ok: "OK", warn: "Attenzione", fail: "Problema" };
+const PRESETS = { cardboard: "Cartone 1:3", wood: "Legno" };
+const FINISHES = [["Betulla naturale", "#e6cfa3"], ["Rovere", "#c49a66"], ["Ciliegio, come la porta", "#a8622f"], ["Noce", "#6f4a32"],
+  ["Bianco", "#f4f2ec"], ["Grigio chiaro", "#b9bdbb"], ["Verde salvia", "#93a58d"], ["Blu notte", "#2f4058"], ["Antracite", "#3a3d40"]];
+const SHADE = { side: 0, fixed: 0.025, movable: 0.025, beam: -0.04, clip: -0.06, base: -0.05, door: 0.01 };
+const WORKSHOP = !!DATA.workshop;   // the page for who builds the furniture; friends get the one without technical parts
+const HELP = "Trascina per ruotare, scorri per ingrandire, punta un pezzo per vederne il nome";
+const it = (n, d = 1) => n.toFixed(d).replace(".", ",");
+let params = Object.assign(AlcoveModel.defaults(), DATA.initial), model = null, fields = {};
+
+/* ---------- controls ---------- */
+let rowCount = 0;
+function makeRow(host, spec, get, set) {
+  const row = document.createElement("div"); row.className = "row";
+  const label = document.createElement("label"), id = "f-" + spec.key + (document.getElementById("f-" + spec.key) ? "-" + ++rowCount : "");
+  label.htmlFor = id;
+  const text = document.createElement("span"); text.textContent = spec.label + (spec.unit ? " (" + spec.unit + ")" : "");
+  label.append(text);
+  if (spec.measure) { const m = document.createElement("span"); m.className = "measure"; m.textContent = "da misurare"; label.append(m); }
+  row.append(label); host.append(row);
+  if (spec.options) {
+    const sel = document.createElement("select"); sel.id = id;
+    spec.options.forEach(o => sel.add(new Option(o, o)));
+    sel.onchange = () => set(sel.value);
+    row.append(sel);
+    return () => { sel.value = get(); };
+  }
+  const box = document.createElement("div"); box.className = "inputs";
+  const range = document.createElement("input"), num = document.createElement("input");
+  range.type = "range"; num.type = "number"; num.id = id; range.setAttribute("aria-label", spec.label);
+  for (const el of [range, num]) { el.min = spec.min; el.max = spec.max; el.step = spec.step; }
+  num.step = "any";
+  range.oninput = () => { num.value = range.value; set(+range.value); };
+  num.onchange = () => { if (num.value === "") return; range.value = num.value; set(+num.value); };
+  box.append(range, num); row.append(box);
+  return () => { const v = Math.round(get() * 1e4) / 1e4; range.value = v; if (document.activeElement !== num) num.value = v; };
+}
+
+function buildControls() {
+  const groups = {};
+  // The real thickness, whatever the scale of the model that gets cut.
+  const thick = { key: "thickness", label: "Spessore del legno", unit: "mm", min: 6, max: 18, step: 1 };
+  const row = (host, q) => makeRow(host, q, () => params[q.key], v => { params[q.key] = v; queue(); });
+  AlcoveModel.SCHEMA.forEach(q => {
+    const level = AlcoveModel.LEVELS[q.group];
+    if (level === "measure" || level === "concept" || BASIC.has(q.key)) return;
+    const host = $("level-" + level);
+    if (!groups[q.group]) {
+      groups[q.group] = host;
+      if (level === "detail") { const d = document.createElement("details"), h = document.createElement("summary"); h.textContent = q.group; d.append(h); host.append(d); groups[q.group] = d; }
+    }
+    fields[q.key] = row(groups[q.group], q);
+  });
+  fields.thickness = makeRow($("level-main"), thick, () => params.material_thickness / params.scale, v => { params.material_thickness = v * params.scale; fields.material_thickness(); queue(); });
+  Object.keys(PRESETS).filter(n => DATA.presets[n]).forEach(name => {
+    const b = document.createElement("button"); b.textContent = PRESETS[name] || name;
+    b.dataset.scale = DATA.presets[name].scale;
+    b.onclick = () => { 
+      // Only the material: the chosen design stays.
+      AlcoveModel.SCHEMA.filter(q => AlcoveModel.LEVELS[q.group] === "make" && q.key in DATA.presets[name]).forEach(q => { params[q.key] = DATA.presets[name][q.key]; });
+      syncFields(); queue();
+    };
+    $("presets").append(b);
+  });
+}
+function syncFields() {
+  Object.values(fields).forEach(f => f()); syncColor();
+  document.querySelectorAll("#presets button").forEach(b => b.setAttribute("aria-pressed", Math.abs(b.dataset.scale - params.scale) < 0.01));
+}
+/** The room: read only, because it is not a choice. */
+function showMeasures() {
+  const host = $("measures"); host.textContent = "";
+  let last, t;
+  AlcoveModel.SCHEMA.filter(q => AlcoveModel.LEVELS[q.group] === "measure" && !q.group.includes("contesto")).forEach(q => {
+    if (q.group !== last) { const h = document.createElement("h3"); h.textContent = last = q.group; t = document.createElement("table"); host.append(h, t); }
+    const r = t.insertRow(), name = r.insertCell(); name.textContent = q.label;
+    if (q.measure) { const m = document.createElement("span"); m.className = "measure"; m.textContent = " da misurare"; name.append(m); }
+    r.insertCell().textContent = it(params[q.key] / 10);
+  });
+}
+function setColor(c) { params.color = c; syncColor(); paint(); if (current === "3d") { drawChoices(); remember(); } }
+function syncColor() {
+  $("custom").value = params.color;
+  document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.color === params.color));
+}
+function buildColors() {
+  FINISHES.forEach(([name, color]) => {
+    const b = document.createElement("button"); b.className = "swatch"; b.title = name; b.setAttribute("aria-label", name);
+    b.dataset.color = color; b.style.background = color; b.onclick = () => setColor(color); $("swatches").append(b);
+  });
+  const c = document.createElement("input"); c.type = "color"; c.id = "custom"; c.title = "Altro colore"; c.setAttribute("aria-label", "Altro colore");
+  c.oninput = () => setColor(c.value); $("swatches").append(c);
+}
+
+let heightRows = [], heightKey = "";
+// Both wardrobe units share the same heights, so that their shelves line up.
+const HEIGHTS = [["lib", "shelf_heights", "Libreria"], ["war1", "wardrobe_heights", "Guardaroba"]];
+function syncHeights() {
+  const host = $("heights"), mods = HEIGHTS.map(h => [...h, model.modules.find(m => m.key === h[0])]).filter(h => h[3]);
+  const key = mods.map(h => h[0] + h[3].placed.length).join();
+  if (key !== heightKey) {
+    host.textContent = ""; heightRows = []; heightKey = key;
+    mods.forEach(([id, param, name, m]) => m.placed.forEach((_, i) => {
+      const now = () => model.modules.find(q => q.key === id).placed;
+      heightRows.push(makeRow(host, { key: id + "-shelf" + i, label: name + ", ripiano " + (i + 1), unit: "mm da terra", min: 0, max: Math.ceil(m.top), step: 1 },
+        () => now()[i], v => { const h = now().slice(); h[i] = v; params[param] = h; queue(); }));
+    }));
+  }
+  // Do not move a slider while it is being dragged.
+  heightRows.forEach((sync, i) => { if (!host.children[i].contains(document.activeElement) || !dragging) sync(); });
+}
+let dragging = false;
+document.addEventListener("click", e => { if (!$("show").contains(e.target)) $("show").open = false; });
+addEventListener("pointerdown", e => { dragging = e.target.type === "range"; });
+addEventListener("pointerup", () => { dragging = false; if (model) syncHeights(); });
+
+/* ---------- 3D ---------- */
+THREE.Object3D.DefaultUp.set(0, 0, 1);
+const WALL = "#f7f6f2", WALL2 = "#fbfaf7", TILE = "#d4c2b0", GROUT = "#bda995", ZOCC = "#c4a793", TELAIO = "#7a3b16", DOOR = "#a8622f", SCREW = "#d11f2a";
+let lastFocus = "all", tags = [], lastView = null;   // lastView: the standard view on screen, until the user moves the camera
+let stage, stageGroup, stageCamera, stageOrbit, close = false;   // the close-up of a joint or a part has its own scene
+let renderer, scene, camera, orbit, partsGroup, extras, drawQueued = false;
+function initScene() {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  $("scene").prepend(renderer.domElement);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(BACK);
+  camera = new THREE.PerspectiveCamera(32, 1, 10, 30000);
+  orbit = new THREE.OrbitControls(camera, renderer.domElement);
+  orbit.addEventListener("change", draw);
+  orbit.addEventListener("start", () => { lastView = null; });
+  stage = new THREE.Scene(); stage.background = new THREE.Color("#eef0ee");
+  stageCamera = new THREE.PerspectiveCamera(30, 1, 5, 20000);
+  stageOrbit = new THREE.OrbitControls(stageCamera, renderer.domElement); stageOrbit.enabled = false;
+  stageOrbit.addEventListener("change", draw);
+  [scene, stage].forEach(s => {
+    s.add(new THREE.HemisphereLight(0xffffff, 0xb5b0a8, 0.82));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(-900, -2500, 3000); s.add(sun);
+  });
+  stageGroup = new THREE.Group(); stage.add(stageGroup);
+  partsGroup = new THREE.Group(); extras = new THREE.Group(); scene.add(partsGroup, extras);
+  const gl = renderer.getContext(), card = gl.getExtension("WEBGL_debug_renderer_info");
+  $("software").hidden = !(card && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(card.UNMASKED_RENDERER_WEBGL)));
+  $("software").lastElementChild.onclick = () => { $("software").hidden = true; };
+  new ResizeObserver(resize).observe($("scene"));
+  renderer.domElement.addEventListener("pointermove", hover);
+}
+let lastFrame = 0, slow = 0;
+function draw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(now => {
+    drawQueued = false; renderer.render(close ? stage : scene, close ? stageCamera : camera); placeTags();
+    // If a whole run of frames is slow, give up some sharpness to keep the movement smooth.
+    const gap = now - lastFrame; lastFrame = now;
+    if (gap < 400) { slow = gap > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow > 12 && renderer.getPixelRatio() > 1) { slow = 0; renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.75)); draw(); } }
+  });
+}
+function placeTags() {
+  const w = $("scene").clientWidth, h = $("scene").clientHeight, taken = [];
+  tags.forEach(t => {
+    if (!!t.mesh !== close || (!close && inPlace)) { t.el.hidden = true; return; }
+    const q = (t.mesh ? t.mesh.localToWorld(t.pos.clone()) : t.pos.clone()).project(close ? stageCamera : camera);
+    t.el.hidden = q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1;
+    if (t.el.hidden) return;
+    const W = t.el.offsetWidth, H = t.el.offsetHeight + 2;
+    const x = Math.max(4, Math.min(w - W - 4, (q.x + 1) / 2 * w + t.shift[0] * W + t.shift[1]));
+    let y = (1 - q.y) / 2 * h + (t.shift[2] || 0);
+    // Move down past labels already placed, so that all of them can be read.
+    for (let i = 0; i < taken.length; i++) { const o = taken[i]; if (x < o.x + o.W && o.x < x + W && Math.abs(y - o.y) < H) { y = o.y + H + 1; i = -1; } }   // one pixel more: exactly H could round down and repeat for ever
+    taken.push({ x, y, W }); t.el.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;
+  });
+}
+function tag(text, color, x, y, z, shift) {
+  const el = document.createElement("div"); el.className = "tag"; el.textContent = text; el.style.color = color;
+  $("scene").append(el); tags.push({ el, pos: new THREE.Vector3(x, y, z), shift });
+}
+let mini = null, moved = 0;
+/** Small pictures are drawn on a canvas of their own, so that the main one is never resized. */
+function picture(s, c, w, h) {
+  if (!mini) { mini = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); mini.outputEncoding = THREE.sRGBEncoding; mini.setPixelRatio(1); }
+  mini.setSize(w, h, false); mini.render(s, c);
+  return mini.domElement.toDataURL("image/jpeg", 0.87);
+}
+/** Run a slow step only when nothing is moving on the screen. */
+function whenStill(step) {
+  const wait = performance.now() - moved < 350 || $("play").textContent === "Ferma";
+  setTimeout(() => { if (performance.now() - moved < 350 || $("play").textContent === "Ferma") whenStill(step); else step(); }, wait ? 200 : 20);
+}
+["pointermove", "wheel", "pointerdown", "input"].forEach(n => addEventListener(n, e => { if (n !== "pointermove" || e.buttons) moved = performance.now(); }, { passive: true, capture: true }));
+function resize() {
+  const w = $("scene").clientWidth, h = $("scene").clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h); [camera, stageCamera].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); });
+  if (lastView) view(lastView, lastFocus); else draw();
+}
+function view(name, f = $("focus").value) {
+  lastView = name; lastFocus = f;
+  // The photo was taken with a wide lens, standing in the room.
+  const wideLens = name === "photo"; camera.fov = wideLens ? 72 : 32; camera.near = wideLens ? 50 : 10; camera.updateProjectionMatrix();
+  if (wideLens) { camera.position.set(1842, -2576, 1440); orbit.target.copy(camera.position).add(new THREE.Vector3(-0.834, 0.5, -0.233).multiplyScalar(2200)); orbit.update(); draw(); return; }
+  // Points of view inside the room: eye, target and lens.
+  const e = model.room.endX, x = e + params.sleep_gap + params.sleep_shift;
+  const inside = name === "room" ? [[-1000, -1150, 1680], [2300, -2150, 800], 75]
+    : name === "door" ? [[model.room.doorX + 380, -520, 1620], [e + 150, -1900, 750], 72]
+    : name === "bed" ? [[x + 1150, -1250, 1250], [e - 300, -850, 800], 72]
+    : name === "sofa" ? [[model.room.leftX + 520, -(model.room.leftDepth + params.sofa_gap + 1250), 1130], [e - 250, -850, 900], 68]
+    : name === "side" && f === "div" ? [[e - 2500, -1000, 1000], [e + 200, -850, 850], 50]
+    : name === "iso" ? { div: [[e - 1750, -2650, 1560], [e + 230, -750, 950], 58], war: [[1050, -2750, 1450], [2330, -200, 1080], 58], lib: [[1350, -2500, 1450], [480, -100, 1130], 58], both: [[1450, -3050, 1400], [1560, 0, 1120], 54] }[f] : null;
+  if (inside && !(inPlace && f === "both")) {
+    const narrow = Math.pow(Math.min(1, camera.aspect), 0.75);   // a wider lens on upright screens
+    camera.fov = Math.min(95, 360 / Math.PI * Math.atan(Math.tan(inside[2] * Math.PI / 360) / narrow)); camera.near = 50; camera.updateProjectionMatrix();
+    camera.position.set(...inside[0]); orbit.target.set(...inside[1]); orbit.update(); draw(); return;
+  }
+  if (f === "div" && model.study) {
+    const [a, b, y0, y1] = model.study.box, c = new THREE.Vector3((a + b) / 2 + 100, -(y0 + y1) / 2, model.study.height * 0.5);
+    const dir = { front: [0, -1, 0.12], side: [-1, -0.0001, 0.1], top: [0, -0.0001, 1] }[name];
+    camera.position.copy(c).add(new THREE.Vector3(...dir).normalize().multiplyScalar(6200)); orbit.target.copy(c); orbit.update(); draw(); return;
+  }
+  if (f === "div") f = "all";
+  const r = model.room, near = name === "side" && f === "all" ? "lib" : f, pad = $("walls").checked ? 120 : 0, wide = f === "all" && $("walls").checked;
+  const [x0, x1] = near === "lib" ? [0, r.doorX + pad] : near === "war" ? [r.rightX - pad, r.endX] : wide ? [r.leftX, r.farX] : [0, r.endX];
+  const W = x1 - x0, H = r.height, D = near === "war" ? params.wardrobe_depth : r.leftDepth, lounge = wide && $("furniture").checked;
+  const c = new THREE.Vector3((x0 + x1) / 2, -D / 2, H / 2);
+  if (lounge && name === "iso") c.z = H * 0.26;   // the floor in front takes up room too
+  if (lounge && name === "top") { c.y = -(r.leftDepth + params.lounge_wall) / 2; }
+  const fit = (lounge && name === "iso" ? 1.22 : 1) * Math.max(lounge && name === "top" ? r.leftDepth + params.lounge_wall + 900 : H * 1.15, W * 1.14 / camera.aspect) / 2 / Math.tan(camera.fov * Math.PI / 360) + D;
+  // Look at the open ends, which face the door.
+  const dir = { iso: [near === "lib" ? 0.5 : near === "war" ? -0.5 : 0.1, -1, near === "lib" || near === "war" ? 0.25 : lounge ? 0.28 : 0.12], front: [0, -1, 0], side: [near === "war" ? -1 : 1, -0.0001, 0], top: [0, -0.0001, 1] }[name];
+  camera.position.copy(c).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fit * (name === "iso" ? 1.05 : 1)));
+  orbit.target.copy(c); orbit.update(); draw();
+}
+/* Shapes are kept and shared, because building them is the slowest step: equal parts use one, and
+   a change in the design only builds the parts that are new. */
+const shapes = new Map();
+function shared(key, make) {
+  if (!shapes.has(key)) {
+    if (shapes.size > 600) { shapes.forEach(all => all.forEach(g => g.dispose())); shapes.clear(); }
+    const all = make(); all.forEach(g => { g.userData.shared = true; }); shapes.set(key, all);
+  }
+  return shapes.get(key);
+}
+function clear(group) { group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material) o.material.dispose(); }); group.clear(); }
+function partColor(kind) {
+  const c = new THREE.Color($("kinds").checked ? COLORS[kind] : params.color);
+  if (!$("kinds").checked) c.offsetHSL(0, 0, SHADE[kind]);
+  return c.convertSRGBToLinear();
+}
+function paint() {
+  const dark = !$("kinds").checked && new THREE.Color(params.color).getHSL({}).l < 0.35;
+  partsGroup.children.forEach(m => { m.material.color.copy(partColor(m.userData.kind)); m.children[0].material.color.set(dark ? 0xb8b0a4 : 0x4a3a28); });
+  draw();
+}
+function meshFor(part) {
+  const [geo, edges] = shared(JSON.stringify([part.outline, part.holes, part.circles, part.thickness]), () => {
+    const shape = new THREE.Shape(part.outline.map(q => new THREE.Vector2(...q)));
+    part.holes.forEach(h => shape.holes.push(new THREE.Path(h.map(q => new THREE.Vector2(...q)))));
+    part.circles.forEach(c => { const p = new THREE.Path(); p.absarc(c.x, c.y, c.r, 0, Math.PI * 2); shape.holes.push(p); });
+    const g = new THREE.ExtrudeGeometry(shape, { depth: part.thickness, bevelEnabled: false, curveSegments: 6 });
+    return [g, new THREE.EdgesGeometry(g, 30)];
+  });
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: partColor(part.kind) }));
+  mesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x4a3a28, transparent: true, opacity: 0.55 })));
+  const u = new THREE.Vector3(...part.u), v = new THREE.Vector3(...part.v);
+  mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, u.clone().cross(v)));
+  mesh.userData = part; mesh.rest = mesh.quaternion.clone();
+  return mesh;
+}
+/** What the 3D view shows: the parts to cut and those still being studied. */
+const allParts = m => m.study ? m.parts.concat(m.study.parts) : m.parts;
+function applyXray() {
+  const on = $("xray").checked;
+  partsGroup.children.forEach(m => { m.material.transparent = on; m.material.opacity = on ? 0.22 : 1; m.material.depthWrite = !on; m.material.needsUpdate = true; });
+  draw();
+}
+function layoutParts() {
+  const e = +$("explode").value * 450, open = +$("open").value, up = new THREE.Vector3(0, 0, 1);
+  partsGroup.children.forEach(m => {
+    const x = m.userData.explode, how = m.userData.motion;
+    m.position.set(...m.userData.origin); m.quaternion.copy(m.rest);
+    if (how && how.pivot) {
+      const pivot = new THREE.Vector3(...how.pivot), turn = new THREE.Quaternion().setFromAxisAngle(up, how.turn * open);
+      m.position.sub(pivot).applyQuaternion(turn).add(pivot); m.quaternion.premultiply(turn);
+    } else if (how) m.position.x += how.shift * open;
+    m.position.add(new THREE.Vector3(...x).multiplyScalar(e));
+  });
+  draw();
+}
+function box(x, y, z, w, d, h, color, opacity) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), new THREE.MeshLambertMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), transparent: opacity < 1, opacity, depthWrite: opacity === 1 }));
+  m.position.set(x + w / 2, -(y + d / 2), z + h / 2); extras.add(m);
+}
+const LINEN = ["#dfe6ea", "#47617c", "#b9544a", "#e9dfc8", "#6d7f6a", "#2e3440", "#c9a24f", "#8f6f86"];
+/** Solid with the given front outline [x, z], from distance d0 to d1 from the back wall. */
+function prism(points, d0, d1, color, opacity) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(q => new THREE.Vector2(...q))), { depth: d1 - d0, bevelEnabled: false });
+  g.rotateX(Math.PI / 2); g.translate(0, -d0, 0); addSolid(g, color, opacity);
+}
+function addSolid(g, color, opacity) {
+  extras.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), transparent: opacity < 1, opacity, depthWrite: opacity === 1 })));
+}
+function drawLeftWall(p, r) {
+  const d = r.leftDepth, H = r.height, x1 = -p.ac_right, x0 = x1 - p.ac_width, zt = H - p.ac_top, zb = zt - p.ac_height;
+  box(x0, d, zb + 40, p.ac_width, p.ac_depth, p.ac_height - 40, "#f2f2ee", 1);
+  box(x0 + 15, d, zb, p.ac_width - 30, p.ac_depth - 45, 40, "#dcdfdc", 1);
+  box(x0 + 30, d + p.ac_depth, zb + 62, p.ac_width - 60, 2, 8, "#55605c", 1);
+  const b1 = -p.board_right, b0 = b1 - p.board_width, top = zb - p.board_gap, low = top - p.board_height;
+  box(b0, d, low, p.board_width, 14, p.board_height, "#aab4b8", 1);
+  box(b0 + 18, d + 14, low + 18, p.board_width - 36, 2, p.board_height - 36, "#ffffff", 1);
+  box(b0 + 250, d + 14, low - 12, 380, 60, 12, "#aab4b8", 1);
+}
+/** The wall behind the sofa, which runs from the whiteboard towards the viewer. */
+function drawLounge(p, r) {
+  const x0 = r.leftX, d = r.leftDepth, H = r.height, L = p.lounge_wall, a = Math.min(p.lounge_slope_start, L), k = p.lounge_slope_drop / 1000;
+  const low = Math.max(300, H - (L - a) * k), end = a + (H - low) / (k || 1);
+  // Outline as [distance from the whiteboard wall, height], turned to stand along the room.
+  const along = (points, x, w, color, opacity) => {
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(q => new THREE.Vector2(...q))), { depth: w, bevelEnabled: false });
+    g.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, x, -1, 0, 0, -d, 0, 1, 0, 0, 0, 0, 0, 1)); addSolid(g, color, opacity);
+  };
+  along([[0, 0], [L, 0], [L, k ? low : H], [Math.min(end, L), k ? low : H], [a, H], [0, H]], x0 - 60, 59, WALL2, 1);
+  if (p.zoccoletto_thickness && p.zoccoletto_height) box(x0, d + p.zoccoletto_thickness, 0, p.zoccoletto_thickness, L - p.zoccoletto_thickness, p.zoccoletto_height, ZOCC, 1);
+  if (!$("furniture").checked) return;
+  const cloth = "#6b5f6e", dark = "#5b505e", pillow = "#665a69", seat = 440, arm = 130, sx = x0 + p.zoccoletto_thickness + 5, y = d + p.sofa_gap, back = 230, h = p.sofa_height;
+  const depth = p.sofa_depth, n = p.sofa_length, cw = p.chaise_width, out = p.chaise_length - (sx - x0);
+  box(sx, y, 30, out, arm, h - 30, dark, 1);                                                          // arm beside the chaise
+  box(sx, y + arm, 30, out, cw - arm, seat - 30, cloth, 1);                                            // chaise
+  box(sx, y + cw + 4, 30, depth, n - cw - arm - 4, seat - 30, cloth, 1);                               // seat
+  box(sx, y + n - arm, 30, depth, arm, h - 30, dark, 1); box(sx, y + arm, seat, back - 90, n - 2 * arm, h - seat, dark, 1);
+  const w = (n - 2 * arm) / 3;
+  for (let i = 0; i < 3; i++) box(sx + back - 90, y + arm + i * w + 8, seat, 150, w - 16, 380, pillow, 1);
+  const rx = x0 + p.rug_x, ry = d + p.rug_y;
+  [[0, "#a3202c"], [70, "#2b2a26"], [110, "#c9b795"], [150, "#35403a"], [290, "#c9b795"], [320, "#a3202c"]].forEach(([m, c], i) => {
+    if (p.rug_width > 2 * m && p.rug_length > 2 * m) box(rx + m, ry + m, 0, p.rug_length - 2 * m, p.rug_width - 2 * m, 6 + i * 2, c, 1);
+  });
+  const tx = x0 + p.table_x, ty = d + p.table_y, t = p.table_size, th = p.table_height, black = "#27302e";
+  box(tx, ty, th - 55, t, t, 55, black, 1); box(tx + 30, ty + 30, th, t - 60, t - 60, 2, "#3b4744", 1);
+  [[20, 20], [t - 110, 20], [20, t - 110], [t - 110, t - 110]].forEach(([u, v]) => box(tx + u, ty + v, 0, 90, 90, th - 55, black, 1));
+}
+function drawBed(p, r) {
+  if (!$("furniture").checked) return;
+  const d = r.rightDepth + p.zoccoletto_thickness + 5, x = r.endX + p.sleep_gap + p.sleep_shift, w = p.sleep_width, l = p.sleep_length, wood = "#a89c8b";
+  box(x, d, 0, w, 45, p.headboard_height, wood, 1); box(x, d + 45, 60, w, l - 45, 240, wood, 1);
+  box(x + 40, d + 50, 300, w - 80, l - 110, 170, "#efe9dc", 1); box(x + 25, d + 620, 300, w - 50, l - 660, 195, "#d8cf9f", 1);
+  const n = w > 1400 ? 2 : 1, pw = Math.min(700, (w - 160) / n - 20);
+  for (let i = 0; i < n; i++) box(x + w / 2 + (i - n / 2) * (pw + 20) + 10, d + 110, 470, pw, 400, 110, "#f7f3ea", 1);
+  if (p.chest_depth) {
+    const cx = r.farX - p.chest_depth, cy = r.rightDepth + p.zoccoletto_thickness + 5, n = p.chest_length, h = p.chest_height;
+    box(cx, cy, 0, p.chest_depth, n, h, "#efeeea", 1);
+    [0, 1].forEach(i => box(cx - 4 - i * 4, cy + 40 + i * (n - 80) / 2, 60, 4 + i * 4, (n - 80) / 2, h - 120, "#dfe2e0", 1));
+    for (let i = 0, y = cy + 60; y < cy + n - 120; i++) { const w = i % 9 === 8 ? 90 : 14 + (i * 7) % 12; if (i % 9 !== 8) box(cx + 120, y, h, 130, w - 1, 150 + (i * 31) % 40, y > cy + n * 0.45 ? "#d9837a" : ["#3a3d44", "#7a5a3a", "#b8b2a6"][i % 3], 1); y += w; }
+  }
+}
+/** Flat face seen only from inside the room, so that from outside one can look in. Points are [x, distance from the door wall, z]. */
+function face(points, color, inside = [1500, 1500, 1000], plain) {
+  const q = points.map(a => new THREE.Vector3(a[0], -a[1], a[2])), n = new THREE.Vector3(), list = [];
+  for (let i = 1; i + 1 < q.length; i++) n.add(q[i].clone().sub(q[0]).cross(q[i + 1].clone().sub(q[0])));
+  if (n.lengthSq() < 1) return;
+  if (n.dot(new THREE.Vector3(inside[0], -inside[1], inside[2]).sub(q[0])) < 0) q.reverse();
+  for (let i = 1; i + 1 < q.length; i++) [q[0], q[i], q[i + 1]].forEach(a => list.push(a.x, a.y, a.z));
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(list, 3)); g.computeVertexNormals();
+  if (plain) extras.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).convertSRGBToLinear() })));   // the lamps would leave ceilings too dark
+  else addSolid(g, color, 1);
+}
+/** Ceiling planes, each as [a, b, c] with height = a x + b y + c. The real ceiling is min(flat, main, max(hip, gable)). */
+function ceilingOf(p, r) {
+  const H = r.height, s = p.lounge_slope_drop / 1000, k = p.slope_drop / (p.slope_run || 1), y0 = r.leftDepth + p.lounge_slope_start, mid = (r.rightDepth + p.low_wall) / 2;
+  const g = (p.ridge_height - p.slope_lowest) / (mid - r.rightDepth), flat = [0, 0, H], main = [0, -s, H + s * y0], hip = [-k, 0, H + k * (r.endX - p.slope_run)];
+  const near = [0, g, p.slope_lowest - g * r.rightDepth], far = [0, -g, p.slope_lowest + g * p.low_wall], z = (q, x, y) => q[0] * x + q[1] * y + q[2];
+  return { flat, main, hip, near, far, mid, z, at: (x, y) => Math.max(300, Math.min(H, z(main, x, y), Math.max(z(hip, x, y), z(y < mid ? near : far, x, y)))) };
+}
+/** The ceiling and the walls towards the window and around the bed, estimated from photos. */
+function drawFarSide(p, r) {
+  const c = ceilingOf(p, r), deep = r.leftDepth + p.lounge_wall, low = p.low_wall, cx = r.endX + p.corner_shift, px1 = cx - p.closet_width, px0 = px1 - p.pillar_width, front = deep - p.pillar_depth, tone = new Map([[c.flat, "#f3f1ec"], [c.main, "#e6e3dc"], [c.hip, "#ebe8e1"], [c.near, "#dfdcd4"], [c.far, "#efede7"]]);
+  // Keep the part of a convex outline where plane a is not above plane b.
+  const cut = (poly, a, b) => poly.flatMap((q, i) => {
+    const n = poly[(i + 1) % poly.length], u = c.z(b, ...q) - c.z(a, ...q), w = c.z(b, ...n) - c.z(a, ...n), out = u >= 0 ? [q] : [];
+    if (u >= 0 !== w >= 0) { const f = u / (u - w); out.push([q[0] + (n[0] - q[0]) * f, q[1] + (n[1] - q[1]) * f]); }
+    return out;
+  });
+  const rect = (x0, x1, y0, y1) => y1 > y0 && x1 > x0 ? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] : [];
+  const put = (poly, plane) => { if (poly.length > 2) face(poly.map(q => [q[0], q[1], c.z(plane, ...q)]), tone.get(plane), undefined, true); };
+  [[r.leftX, cx, deep], [cx, r.farX, low]].forEach(([x0, x1, y1]) => [[0, Math.min(c.mid, y1), c.near], [Math.min(c.mid, y1), y1, c.far]].forEach(([ya, yb, gable]) => {
+    const all = rect(x0, x1, ya, yb);
+    if (!all.length) return;
+    put(cut(cut(all, c.flat, c.hip), c.flat, c.main), c.flat);
+    put(cut(cut(all, c.main, c.flat), c.main, c.hip), c.main);
+    put(cut(cut(cut(all, c.main, c.flat), c.main, gable), c.hip, c.main), c.main);
+    put(cut(cut(cut(all, c.hip, c.flat), c.hip, c.main), gable, c.hip), c.hip);
+    put(cut(cut(all, gable, c.main), c.hip, gable), gable);
+  }));
+  const zt = p.zoccoletto_thickness, zh = p.zoccoletto_height;
+  const wall = (x0, y0, x1, y1, inside) => {
+    const n = 48, at = i => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n];
+    for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1); face([[...a, 0], [...b, 0], [...b, c.at(...b)], [...a, c.at(...a)]], WALL2, inside); }
+  };
+  const mid = (px0 + px1) / 2;
+  wall(r.leftX, deep, px0, deep); wall(px1, deep, cx, deep); wall(px0, front, px1, front);
+  wall(px0, front, px0, deep, [px0 - 500, front, 500]); wall(px1, front, px1, deep, [px1 + 500, front, 500]);
+  wall(cx, low, cx, deep); wall(cx, low, r.farX, low); wall(r.farX, r.rightDepth, r.farX, low);
+  if (zt && zh) [[r.leftX, deep - zt, px0 - r.leftX, zt], [px0 - zt, front - zt, p.pillar_width + 2 * zt, zt], [px1, deep - zt, cx - px1, zt], [cx - zt, low - zt, zt, deep - low + zt], [cx, low - zt, r.farX - cx, zt], [r.farX - zt, r.rightDepth, zt, low - r.rightDepth]]
+    .forEach(([x, y, w, d]) => box(x, y, 0, w, d, zh, ZOCC, 1));
+
+  // Window in the sloping ceiling: wooden frame and glass, just below the plane.
+  const pane = (x0, x1, y0, y1, drop, color) => face(rect(x0, x1, y0, y1).map(q => [q[0], q[1], c.at(...q) - drop]), color);
+  const wx = r.leftX + 620, wy = deep - 1180;
+  pane(wx, wx + 900, wy, wy + 860, 4, "#c98d56"); pane(wx + 70, wx + 830, wy + 60, wy + 800, 9, "#a9cbe0");
+  // Picture on the pillar.
+  const h = c.at(mid, front), w = Math.min(470, p.pillar_width - 60), top = h - 70, foot = Math.max(300, top - 680);
+  const flatTo = (x, z, a, b, d, color) => face([[x, d, z], [x + a, d, z], [x + a, d, z + b], [x, d, z + b]], color);
+  flatTo(mid - w / 2, foot, w, top - foot, front - 20, "#1f1f20");
+  const tones = ["#c5673d", "#e0b65a", "#5f8fa6", "#b23a34", "#e9d9b4", "#51707c"], cw = (w - 40) / 4, ch = (top - foot - 40) / 6;
+  for (let i = 0; i < 24; i++) flatTo(mid - w / 2 + 20 + (i % 4) * cw, foot + 20 + Math.floor(i / 4) * ch, cw - 3, ch - 3, front - 23, tones[(i * 5 + (i >> 2)) % 6]);
+  if (!$("furniture").checked) return;
+
+  // Radiator.
+  const rx = r.leftX + 60;
+  for (let i = 0; i < 10; i++) box(rx + i * 80, deep - 130, 130, 74, 95, 700, "#f4f3ee", 1);
+  // Clothes in the niche.
+  const ry = deep - 290, rz = Math.min(1150, c.at(cx, ry) - 90), coats = ["#2b2b2e", "#4a4a4f", "#1f2226", "#b9a58c", "#a9bfd6", "#c98a2b", "#1f5f7c", "#24425a"];
+  box(px1, ry - 12, rz, cx - px1, 24, 24, "#e6e0cf", 1);
+  for (let i = 0, x = cx - 120; x > px1 + 220; i++, x -= 95) box(x, ry - 215, rz - 60 - 760 - (i * 53) % 120, 62, 430, 760 + (i * 53) % 120, coats[i % coats.length], 1);
+  drawDesk(p, r, deep, px0);
+  drawRocker(r.leftX + 1000, deep - 830);
+}
+/** The desk and its chair. */
+function drawDesk(p, r, deep, end) {
+  const back = deep - p.zoccoletto_thickness;
+  const w = 1150, d = 500, x = end - 60 - w, y = back - d, h = 760, wood = "#6e4528";
+    box(x, y, h - 25, w, d, 25, wood, 1); box(x + w - 340, y + 15, 250, 330, d - 30, h - 275, wood, 1);
+    for (let i = 0; i < 4; i++) box(x + w - 330, y + 9, 262 + i * 117, 310, 6, 108, "#845433", 1);
+    [[x + 10, y + 10], [x + 10, y + d - 50], [x + w - 50, y + 10], [x + w - 50, y + d - 50], [x + w - 340, y + 10]].forEach(q => box(q[0], q[1], 0, 38, 38, h - 25, wood, 1));
+  // Kneeling chair.
+  const sx = end - 850, sy = back - 1000, cloth = "#cfc3ae", beech = "#d8a873";
+  box(sx - 210, sy, 480, 420, 330, 80, cloth, 1); box(sx - 190, sy - 70, 640, 380, 70, 320, cloth, 1); box(sx - 210, sy + 380, 260, 420, 190, 80, cloth, 1);
+  [-60, 30].forEach(k => box(sx + k, sy + 60, 40, 30, 420, 440, beech, 1)); [0, 520].forEach(k => box(sx - 230, sy + k, 0, 460, 45, 40, beech, 1));
+}
+/** Leather rocking chair, seen from the side as an outline along x. */
+function drawRocker(x, y) {
+  const wood = "#5a2f1c", leather = "#5b1f24", at = q => q.map(([a, b]) => [x + a, b]);
+  prism(at([[60, 400], [560, 330], [640, 350], [640, 410], [560, 400], [90, 470], [-130, 1060], [-200, 1080], [-210, 1040]]), y, y + 520, leather, 1);
+  const arc = (rad, a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [240 + Math.sin(t) * rad, 1100 - Math.cos(t) * rad]; });
+  [y - 40, y + 520].forEach(d => {
+    prism(at([...arc(1100, -0.38, 0.4), ...arc(1060, 0.4, -0.38)]), d, d + 40, wood, 1);
+    prism(at([[20, 60], [70, 50], [330, 380], [280, 390]]), d, d + 40, wood, 1); prism(at([[440, 50], [490, 60], [240, 390], [190, 380]]), d, d + 40, wood, 1);
+    prism(at([[-20, 660], [430, 600], [500, 540], [470, 440], [520, 430], [560, 550], [460, 650], [-20, 710]]), d, d + 40, wood, 1);
+  });
+}
+/** What stands beside the bed: label, folded clothes, books and a lamp. */
+function drawDivider(s, full) {
+  const [x0, , y0, y1] = s.box, turned = (radius, x, y, a, b, color) => { const g = new THREE.CylinderGeometry(radius, radius, b - a, 10); g.rotateX(Math.PI / 2); g.translate(x, -y, (a + b) / 2); addSolid(g, color, 1); };
+  const t = model.stats.thickness, rests = s.cables.length ? s.slots.map(q => q.z - 2 * t) : [];
+  s.cables.forEach(c => { turned(2, c.x, c.y, c.from, c.to, "#7d858a"); turned(16, c.x, c.y, c.to - 14, c.to + 4, "#a9b0b4"); rests.forEach(z => turned(7, c.x, c.y, z - 12, z, "#8d9498")); });
+  const tones = ["#8c3b2e", "#2e5266", "#d2a24c", "#55705c", "#6b4c6e", "#c9c0ae"];
+  if (!full) return;
+  s.slots.forEach((q, i) => {
+    if (!s.cables.length && i % 4 === 2) return;   // some compartments stay empty
+    if (s.cables.length && !i) return;   // the bedside shelf only carries the lamp
+    if (i % 3 === 1 && !s.cables.length) for (let y = q.y + 12, k = i * 5; y < q.y + q.d * 0.75; k++) {
+      const w = 16 + (k * 13) % 26, h = Math.min(q.h - 15, 180 + (k * 37) % 80); box(q.x + 30, y, q.z, Math.min(170, q.w - 50), w - 1, h, tones[k % tones.length], 1); y += w;
+    } else for (let k = 0; k < 3 + i % 3 && (k + 1) * 32 < q.h - 20; k++) box(q.x + 25, q.y + 25 + (k * 7) % 9, q.z + k * 32, q.w - 45, Math.min(300, q.d - 60), 30, LINEN[(i * 3 + k) % LINEN.length], 1);
+  });
+  if (s.night) {
+    const [x, y, z, w] = s.night, at = (g, h, color) => { g.rotateX(Math.PI / 2); g.translate(x + w / 2, -(y + 130), z + h); addSolid(g, color, 1); };
+    at(new THREE.CylinderGeometry(45, 50, 14, 24), 7, "#6b4a3a"); at(new THREE.CylinderGeometry(7, 7, 200, 12), 110, "#6b4a3a"); at(new THREE.CylinderGeometry(55, 80, 110, 28), 250, "#f6e3b8");
+  }
+}
+let tiles = null;
+/** Ceramic tiles laid diagonally, like the real floor. */
+function drawFloor(x0, x1, depth, cx, low) {
+  if (!tiles) {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const g = c.getContext("2d"), n = 2, a = 512 / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const shade = new THREE.Color(TILE).offsetHSL(0, 0, [0, 0.012, -0.012, 0.006][i * n + j]);
+      g.fillStyle = "#" + shade.getHexString(); g.fillRect(i * a, j * a, a, a);
+    }
+    g.strokeStyle = GROUT; g.lineWidth = 5;
+    for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * a, 0); g.lineTo(i * a, 512); g.moveTo(0, i * a); g.lineTo(512, i * a); g.stroke(); }
+    tiles = new THREE.CanvasTexture(c); tiles.encoding = THREE.sRGBEncoding; tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
+    tiles.repeat.set(1 / 660, 1 / 660); tiles.rotation = Math.PI / 4; tiles.anisotropy = 8;   // tiles of 33 cm
+  }
+  const shape = new THREE.Shape([[x0, -depth], [cx, -depth], [cx, -low], [x1, -low], [x1, 60], [x0, 60]].map(q => new THREE.Vector2(...q)));
+  const top = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ map: tiles }));
+  box(x0, -60, -20, x1 - x0, low + 60, 19, TILE, 1); box(x0, low, -20, cx - x0, depth - low, 19, TILE, 1); extras.add(top);
+}
+function drawRoom(p, r) {
+  const wall = WALL, zt = p.zoccoletto_thickness, zh = p.zoccoletto_height, H = r.height, end = r.endX, left = r.leftX, far = r.farX, stub = 300;
+  const dx = r.doorX, dw = p.door_width, tw = p.telaio_width, tt = Math.max(p.telaio_thickness, 4), th = Math.min(H, p.telaio_height);
+  drawFloor(left, far, r.leftDepth + p.lounge_wall, end + p.corner_shift, p.low_wall);
+  const sx = Math.min(p.slope_run, p.right_width), low = r.lowEnd;
+  // Above the bed the ceiling slopes down and then stays at its lowest height.
+  const k = p.slope_drop / (p.slope_run || 1), flat = k ? end - p.slope_run + (H - r.lowFar) / k : far, bend = flat > end && flat < far ? [[flat, r.lowFar]] : [];
+  // Back wall, with the corner cut by the sloping ceiling.
+  prism([[left, 0], [far, 0], [far, r.lowFar], ...bend, [end - sx, H], [left, H]], -60, -1, WALL2, 1);
+  prism([[left, 0], [0, 0], [0, H], [left, H]], 0, r.leftDepth, wall, 0.5);
+  prism([[end, 0], [far, 0], [far, r.lowFar], ...bend, [end, low]], 0, r.rightDepth, wall, 0.5);
+  drawLeftWall(p, r); drawLounge(p, r); drawBed(p, r); drawFarSide(p, r);
+  if (sx) {
+  }
+  if (zt && zh) {
+    box(0, 0, 0, dx, zt, zh, ZOCC, 1); box(dx + dw, 0, 0, end - dx - dw, zt, zh, ZOCC, 1);
+    box(0, zt, 0, zt, r.leftDepth - zt, zh, ZOCC, 1); box(end - zt, zt, 0, zt, r.rightDepth - zt, zh, ZOCC, 1);
+    box(left, r.leftDepth, 0, zt - left, zt, zh, ZOCC, 1); box(end - zt, r.rightDepth, 0, far - end + zt, zt, zh, ZOCC, 1);
+  }
+  if (tw) {
+    box(dx, 0, 0, tw, tt, th, TELAIO, 1); box(dx + dw - tw, 0, 0, tw, tt, th, TELAIO, 1); box(dx + tw, 0, th - tw, dw - 2 * tw, tt, tw, TELAIO, 1);
+  }
+  const lx = dx + tw, lw = dw - 2 * tw, lh = th - tw;
+  box(lx, 0, 0, lw, 2, lh, DOOR, 1);
+  [[0.085, 0.32], [0.37, 0.935]].forEach(([lo, hi]) => {
+    box(lx + lw * 0.14, 2, lh * lo, lw * 0.72, 1, lh * (hi - lo), "#6f3513", 1);
+    box(lx + lw * 0.14 + 14, 3, lh * lo + 14, lw * 0.72 - 28, 1, lh * (hi - lo) - 28, "#b46c38", 1);
+  });
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 5, 24), new THREE.MeshLambertMaterial({ color: new THREE.Color("#d9b45a").convertSRGBToLinear() }));
+  knob.position.set(lx + lw - 55, -4, 900); extras.add(knob);
+}
+function drawRod(rod, full) {
+  const metal = () => new THREE.MeshLambertMaterial({ color: 0x9aa3a8 }), len = rod.to - rod.from;
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 12.5, len, 20), metal());
+  bar.rotation.z = Math.PI / 2; bar.position.set((rod.from + rod.to) / 2, -rod.distance, rod.height); extras.add(bar);
+  (rod.closed ? [rod.from + 40, rod.to - 56] : [rod.from + 40]).forEach(x => {
+    box(x, 0, rod.height - 8, 16, rod.distance, 16, "#9aa3a8", 1); box(x - 10, 0, rod.height - 45, 36, 5, 90, "#9aa3a8", 1);
+  });
+  if (!full || !rod.count) return;
+  const half = rod.hanger / 2 * Math.cos(rod.angle), a = rod.from + half, b = rod.to - half;
+  for (let i = 0; i < rod.count; i++) {
+    const long = 620 + (i * 53) % 190, drop = 70, w = rod.hanger / 2;
+    const shirt = new THREE.Shape([[-w, -drop - 45], [-60, -drop], [60, -drop], [w, -drop - 45], [w - 12, -drop - long], [-w + 12, -drop - long]].map(q => new THREE.Vector2(...q)));
+    const g = new THREE.ExtrudeGeometry(shirt, { depth: 20, bevelEnabled: false }); g.translate(0, 0, -10); g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color(LINEN[(i * 5) % LINEN.length]).convertSRGBToLinear() }));
+    const hook = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, drop + 12, 8), metal()); hook.rotation.x = Math.PI / 2; hook.position.z = -drop / 2 + 6; m.add(hook);
+    m.position.set(rod.count > 1 ? a + (b - a) * i / (rod.count - 1) : a, -rod.distance, rod.height); m.rotation.z = rod.angle; extras.add(m);
+  }
+}
+function fill(m) {
+  if (m.hanging) return;
+  const t = model.stats.thickness, [xa, xb] = m.inner, tones = ["#8c3b2e", "#2e5266", "#d2a24c", "#55705c", "#6b4c6e", "#c9c0ae"];
+  m.levels.forEach((l, li) => {
+    if (l.clear === undefined) return;
+    if (m.key === "lib") {
+      for (let x = xa + 45, i = li * 7; x < xa + (xb - xa) * (0.72 + 0.08 * (li % 3)); i++) {
+        const w = 16 + (i * 13) % 26, h = Math.min(l.clear - 15, 190 + (i * 37) % 90);
+        if (h > 60) box(x, 45, l.z + t, w - 1, Math.min(150, m.front - 60), h, tones[i % tones.length], 1);
+        x += w;
+      }
+    } else for (let x = xa + 50, i = li * 3; x + 230 < xb - 30; x += 255, i++) {   // folded clothes
+      for (let k = 0, z = l.z + t; k < 4 + i % 3 && z + 32 < l.z + t + l.clear - 10; k++, z += 32) box(x + (k * 7) % 9, 20, z, 225, m.useful + params.back_gap - 45, 30, LINEN[(i * 3 + k) % LINEN.length], 1);
+    }
+  });
+}
+/** Join all plain solids of a group into one object with coloured corners: one drawing step instead of hundreds. */
+function merge(group) {
+  const all = [], position = [], normal = [], color = [], n = new THREE.Matrix3();
+  group.updateMatrixWorld(true);
+  group.traverse(o => { if (o.isMesh && o.material.isMeshLambertMaterial && !o.material.transparent && !o.material.map) all.push(o); });
+  all.forEach(o => {
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, c = o.material.color;
+    const p = g.attributes.position.clone().applyMatrix4(o.matrixWorld).array, q = g.attributes.normal.clone().applyNormalMatrix(n.getNormalMatrix(o.matrixWorld)).array;
+    for (let i = 0; i < p.length; i += 3) { position.push(p[i], p[i + 1], p[i + 2]); normal.push(q[i], q[i + 1], q[i + 2]); color.push(c.r, c.g, c.b); }
+    if (g !== o.geometry) g.dispose();
+  });
+  all.forEach(o => { o.geometry.dispose(); o.material.dispose(); o.removeFromParent(); });
+  const g = new THREE.BufferGeometry();
+  [["position", position], ["normal", normal], ["color", color]].forEach(([k, v]) => g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)));
+  group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+}
+function drawExtras() {
+  clear(extras);
+  tags = tags.filter(t => { if (!t.mesh) t.el.remove(); return t.mesh; });
+  if ($("walls").checked) drawRoom(params, model.room);
+  const full = $("books").checked;
+  if (model.rod) drawRod(model.rod, full);
+  if (full) model.modules.forEach(fill);
+  if (model.study) drawDivider(model.study, full);
+  merge(extras);
+  model.screws.forEach(f => {
+    const dir = new THREE.Vector3(...f.dir);
+    [[4, f.length, f.length / 2], [9, 5, -2.5]].forEach(([radius, len, mid]) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), new THREE.MeshBasicMaterial({ color: SCREW }));
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      m.position.set(...f.head).addScaledVector(dir, mid); extras.add(m);
+    });
+    const at = new THREE.Vector3(...f.head).addScaledVector(dir, f.dir[1] ? 0 : f.length + 25);
+    if ($("screwTags").checked) tag(f.id, SCREW, at.x, at.y, at.z, f.dir[0] > 0 ? [0, 0] : f.dir[0] < 0 ? [-1, 0] : f.dir[1] ? [0, 8] : [-0.5, 0]);
+  });
+  draw();
+}
+const ray = new THREE.Raycaster(); let pointed;
+function hover(ev) {
+  if (ev.buttons || close || inPlace) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), camera);
+  const hit = ray.intersectObjects(partsGroup.children, false)[0];
+  if ((hit && hit.object) === pointed) return;
+  pointed = hit && hit.object;
+  partsGroup.children.forEach(m => m.material.emissive.set(hit && m === hit.object ? 0x332211 : 0));
+  if (hit) {
+    const q = hit.object.userData, xs = q.outline.map(a => a[0]), ys = q.outline.map(a => a[1]);
+    $("tip").textContent = q.name + ": " + (Math.max(...xs) - Math.min(...xs)).toFixed(0) + " × " + (Math.max(...ys) - Math.min(...ys)).toFixed(0) + " × " + it(q.thickness) + " mm";
+  } else $("tip").textContent = HELP;
+  draw();
+}
+
+/* ---------- panels ---------- */
+function table(el, rows) {
+  el.textContent = "";
+  rows.forEach(cells => {
+    const tr = el.insertRow();
+    cells.forEach(c => { const td = tr.insertCell(); c instanceof Node ? td.append(c) : td.textContent = c; });
+  });
+}
+function showInfo() {
+  const ok = model.checks.filter(c => c.level === "ok"), rest = model.checks.filter(c => c.level !== "ok"), good = $("passed").lastElementChild;
+  $("checks").textContent = rest.length ? "" : "Nessun problema."; good.textContent = "";
+  $("passed").firstElementChild.textContent = ok.length + " verifiche superate"; $("passed").hidden = !ok.length;
+  [...rest, ...ok].forEach(c => {
+    const li = document.createElement("li"), b = document.createElement("b"); li.className = "check " + c.level;
+    b.textContent = LABEL[c.level] + ": "; li.append(b, c.text); (c.level === "ok" ? good : $("checks")).append(li);
+  });
+  const s = model.stats, part = key => model.modules.find(m => m.key === key), lib = part("lib"), low = part("war1"), high = part("war3"), size = v => it(v / 10) + " cm";
+  table($("brief"), [
+    ...(lib ? [["Libreria, altezza", size(lib.top)], ["Libreria, profondità utile", size(lib.useful)]] : []),
+    ...(low ? [["Guardaroba, altezza", size((high || low).top)], ["Guardaroba, profondità", size(params.wardrobe_depth)], ["Guardaroba, profondità utile", size(low.useful)]] : []),
+    ...(model.rod ? [["Camicie", "circa " + model.rod.count]] : []),
+    ["Legno", it(s.thickness, 0) + " mm, " + it(s.weight_kg, 0) + " kg"],
+    ...(model.study ? [[model.study.kind + " (studio, non nei totali)", it(model.study.area_m2, 1) + " m² di legno, " + it(model.study.weight_kg, 0) + " kg"]] : [])]);
+  table($("stats"), [["Pezzi", s.part_count], ["Pannelli", s.sheet_count], ["Superficie usata", it(s.sheet_use * 100, 0) + "%"],
+    ["Legno nei mobili", it(s.net_area_m2, 2) + " m²"], ["Peso in compensato", it(s.weight_kg) + " kg"], ["Spessore in scala reale", it(s.thickness) + " mm"]]);
+  table($("levels"), model.modules.filter(m => m.key !== "war2").flatMap(m => m.levels.filter(l => l.clear !== undefined).reverse()
+    .map(l => [(m.hanging ? "Armadio alto" : m.name) + ", sopra il ripiano " + l.kind + " a " + it(l.z / 10) + " cm", it(l.clear / 10) + " cm"])));
+  $("tolerances").textContent = "";
+  model.tolerances.forEach(([a, b]) => { const c = $("tolerances").insertRow().insertCell(), h = document.createElement("b"); h.textContent = a + ": "; c.append(h, b + "."); });
+  const count = {};
+  model.screws.forEach(f => { const k = f.where + " (" + params.screw_diameter + " × " + f.length + " mm)"; count[k] = (count[k] || 0) + 1; });
+  $("screwSummary").textContent = model.screws.length + " viti con tasselli da " + params.plug_length + " mm. " + Object.entries(count).map(([k, n]) => k + ": " + n).join("; ") + ". Il tubo ha fissaggi propri.";
+  table($("screws"), model.screws.map(f => [f.id, ...f.pos, f.drill.toFixed(0)]));
+  const head = $("screws").createTHead().insertRow();
+  ["", "Posizione", "", "Foro"].forEach(x => { const th = document.createElement("th"); th.textContent = x; head.append(th); });
+  const k = params.scale;
+  table($("bom"), model.bom.map(b => {
+    const n = document.createElement("span"), d = document.createElement("span"); d.className = "dot"; d.style.background = COLORS[b.kind];
+    n.append(d, b.count + " × " + b.name); return [n, (b.length * k).toFixed(0) + " × " + (b.width * k).toFixed(0)];
+  }));
+}
+function save(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function showSheets() {
+  const host = $("sheets"); host.textContent = "";
+  model.sheets.forEach((s, i) => {
+    const f = document.createElement("figure"), c = document.createElement("figcaption"), t = document.createElement("span"), bs = document.createElement("span"), n = String(i + 1).padStart(2, "0");
+    t.textContent = "Pannello " + (i + 1) + ": " + s.w + " × " + s.h + " mm, " + s.items.length + " pezzi"; bs.className = "buttons";
+    [["DXF", AlcoveModel.sheetDXF, "application/dxf"], ["SVG", AlcoveModel.sheetSVG, "image/svg+xml"]].forEach(([ext, fn, type]) => {
+      const b = document.createElement("button"); b.textContent = "Scarica " + ext; b.onclick = () => save("pannello-" + n + "." + ext.toLowerCase(), fn(s), type); bs.append(b);
+    });
+    c.append(t, bs); f.append(c);
+    f.append(document.importNode(new DOMParser().parseFromString(AlcoveModel.sheetSVG(s), "image/svg+xml").documentElement, true));
+    host.append(f);
+  });
+}
+
+/* ---------- choices and variants ---------- */
+const START = Object.assign({}, params);
+/* Settings written the way one would measure them, when the model keeps them differently. */
+const CM = { unit: "cm", step: 0.5 };
+const count = (key, max, still) => ({ label: "Numero di ripiani", unit: "", step: 1, min: still(START), max,   // as one sees them: `still` are those that do not move
+  get: p => p[key] + still(p), set: (p, n) => { p[key] = Math.max(0, Math.round(n) - still(p)); } });
+const wide = (key, niche, least) => ({ label: "Larghezza", ...CM, min: (niche(START) - least) / 10, max: niche(START) / 10,
+  get: p => (niche(p) - p[key]) / 10, set: (p, n) => { p[key] = niche(p) - n * 10; } });
+const OUT = "Quanto sporge dal filo del muro", WALL_GAP = "Distanza dal muro", BED = "Quanto si sposta il letto verso il fondo";
+/* Each option is a set of parameter changes applied to the current design; `more` are the settings worth changing for it. */
+const DECISIONS = [
+  { title: "Accanto al letto", keys: ["divider"], focus: "div", furniture: true, options: [
+    ["Solo un comodino", { divider: "Comodino semplice", sleep_shift: 300 }, { night_out: WALL_GAP, night_away: "Distanza dal letto", night_width: "Larghezza", night_length: "Lunghezza, lungo il letto", night_height: "Altezza", night_shelves: "Numero di ripiani", night_open: "Aperto", sleep_shift: BED }],
+    ["Scaffali a gradoni", { divider: "Scaffali a gradoni", sleep_shift: 300 }, { stair_out: WALL_GAP, stair_away: "Distanza dall'armadio", stair_rows: "Altezza, in scomparti", stair_cube: "Lato degli scomparti", divider_depth: "Profondità", sleep_shift: BED }],
+    ["Ripiani sospesi", { divider: "Ripiani sospesi a cavi", sleep_shift: 300 }, { hang_out: WALL_GAP, hang_away: "Distanza dall'armadio", hang_shelves: "Numero di ripiani", night_height: "Altezza del ripiano più basso", hang_length: "Lunghezza", divider_depth: "Profondità", sleep_shift: BED }],
+    ["Niente", { divider: "Niente", sleep_shift: 0 }, { sleep_shift: BED }]] },
+  { title: "Vestiti appesi", keys: ["hanging_front"], focus: "war", options: [
+    ["Tubo a vista", { hanging_front: "Aperta", wardrobe_depth: 250 }], ["Armadio chiuso", { hanging_front: "Armadio chiuso fino in alto", wardrobe_depth: 330 }]] },
+  { title: "Ripiani del guardaroba", keys: ["wardrobe_front"], focus: "war", open: 0.45, options: [
+    ["Aperti", { wardrobe_front: "Aperto" }], ["Ante a cerniera", { wardrobe_front: "Ante a cerniera" }], ["Ante scorrevoli", { wardrobe_front: "Ante scorrevoli" }]], more: { wardrobe_shelves: count("wardrobe_shelves", 5, () => 1) } },
+  { title: "Misure del guardaroba", options: [], more: {
+    wardrobe_depth: { label: OUT, ...CM, min: 0, max: 40, get: p => (p.wardrobe_depth - p.right_depth - p.zoccoletto_thickness) / 10, set: (p, n) => { p.wardrobe_depth = p.right_depth + p.zoccoletto_thickness + n * 10; } },
+    wardrobe_short: wide("wardrobe_short", p => p.right_width + p.zoccoletto_thickness, 500), wardrobe_height: "Altezza della parte bassa" } },
+  { title: "Libreria", options: [], more: {
+    front_recess: { label: OUT, ...CM, min: 0, max: 20, get: p => Math.max(0, -p.front_recess / 10), set: (p, n) => { p.front_recess = n ? -n * 10 : 5; } },   // half a centimetre back looks flush even if the wall is not straight
+    lib_short: wide("lib_short", p => p.alcove_width + p.zoccoletto_thickness, 300), movable_shelves: count("movable_shelves", 10, p => 1 + p.fixed_shelves) } },
+  { title: "Fianchi verso la porta", keys: ["end_style"], focus: "both", options: [["Ripiani arrotondati", "Arrotondata"], ["Ripiani a triangolo", "A triangolo"], ["Fianco pieno", "Fianco pieno"], ["Fianco con aperture", "Fianco con aperture"]]
+    .map(([name, end_style], i) => [name, { end_style }, i < 2 ? { end_length: "Larghezza dei ripiani, libreria", wardrobe_end_length: "Larghezza dei ripiani, guardaroba" } : {}]) }
+];
+/** Settings shown next to the choices, so not repeated among the finer ones. */
+const BASIC = new Set(DECISIONS.flatMap(d => [d.more, ...d.options.map(o => o[2])]).flatMap(more => Object.keys(more || {})));
+/** Picture of another design. Everything it touches is put back before returning. */
+function snapshot(other, p, d) {
+  const old = { model, params, partsGroup, extras, tags, lastView, pos: camera.position.clone(), target: orbit.target.clone(), aspect: camera.aspect, fov: camera.fov, near: camera.near };
+  const flags = { walls: true, furniture: !!d.furniture, books: true, kinds: false, xray: false, screwTags: false }, was = {}, sliders = { explode: 0, open: d.open || 0 };
+  for (const k in flags) { was[k] = $(k).checked; $(k).checked = flags[k]; }
+  for (const k in sliders) { was[k] = $(k).value; $(k).value = sliders[k]; }
+  scene.remove(partsGroup, extras);
+  model = other; params = p; tags = [];
+  partsGroup = new THREE.Group(); extras = new THREE.Group(); scene.add(partsGroup, extras);
+  try {
+    allParts(model).forEach(q => partsGroup.add(meshFor(q)));
+    layoutParts(); paint(); drawExtras();
+    camera.aspect = 4 / 3; camera.updateProjectionMatrix();
+    view(d.view || "iso", d.focus);
+    return picture(scene, camera, 320, 240);
+  } finally {
+    [partsGroup, extras].forEach(clear); scene.remove(partsGroup, extras);
+    ({ model, params, partsGroup, extras, tags, lastView } = old); scene.add(partsGroup, extras);
+    for (const k in flags) $(k).checked = was[k];
+    for (const k in sliders) $(k).value = was[k];
+    camera.aspect = old.aspect; camera.fov = old.fov; camera.near = old.near; camera.updateProjectionMatrix(); camera.position.copy(old.pos); orbit.target.copy(old.target); orbit.update();
+  }
+}
+
+/* ---------- joints and parts ---------- */
+let inPlace = false, chosen = null, closeUps = [], stock = null, pickToken = 0, playing = 0;
+const METAL = "#a9b0b4", NYLON = "#8d9498", CONCRETE = "#cfccc4";
+const lambert = (color, more) => new THREE.MeshLambertMaterial(Object.assign({ color: new THREE.Color(color).convertSRGBToLinear() }, more));
+
+/** A cropped part. The faces where it was cut for the picture are darker. */
+function pieceMesh(q) {
+  const body = new THREE.Group(), T = q.thickness, color = COLORS[q.kind], lines = [], faces = [];
+  q.shapes.forEach(s => {
+    const shape = new THREE.Shape(s.outline.map(a => new THREE.Vector2(...a)));
+    s.holes.forEach(h => shape.holes.push(new THREE.Path(h.map(a => new THREE.Vector2(...a)))));
+    body.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }), lambert(color)));
+    [s.outline, ...s.holes].forEach(ring => ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], z = ring[(i + ring.length - 1) % ring.length], on = (u, v) => q.cuts.some(([k, x]) => Math.abs(u[k] - x) < 1e-6 && Math.abs(v[k] - x) < 1e-6);
+      if (on(a, b)) { faces.push(a[0], a[1], 0, b[0], b[1], 0, b[0], b[1], T, a[0], a[1], 0, b[0], b[1], T, a[0], a[1], T); return; }
+      lines.push(a[0], a[1], 0, b[0], b[1], 0, a[0], a[1], T, b[0], b[1], T);
+      const d = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(a[1] - z[1], a[0] - z[0]);
+      if (Math.cos(d) < 0.87) lines.push(a[0], a[1], 0, a[0], a[1], T);
+    }));
+  });
+  const flat = (list, Type, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(list, 3)); return new Type(g, mat); };
+  body.add(flat(lines, THREE.LineSegments, new THREE.LineBasicMaterial({ color: 0x4a3a28 })));
+  if (faces.length) body.add(flat(faces, THREE.Mesh, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(0.62).convertSRGBToLinear(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
+  const u = new THREE.Vector3(...q.u), v = new THREE.Vector3(...q.v);
+  body.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, u.clone().cross(v)));
+  body.position.set(...q.origin).add(new THREE.Vector3(...(q.shift || [0, 0, 0])));
+  return body;
+}
+/** Screw, plug, magnet or a block of wall cut open, pointing along +y. */
+function hardwareMesh(h) {
+  const g = new THREE.Group(), turn = (points, color) => g.add(new THREE.Mesh(new THREE.LatheGeometry(points.map(q => new THREE.Vector2(...q)), 28), lambert(color, { side: THREE.DoubleSide })));
+  if (h.type === "screw") {
+    const r = h.diameter / 2, L = h.length, points = [[0, -3], [3, -3], [r * 2, -1.6], [r * 2, 0], [r, 0.01], [r * 0.8, 2]];
+    const smooth = Math.max(4, L * 0.3);
+    points.push([r * 0.8, smooth]);
+    for (let y = smooth; y < L - 7; y += 2.2) points.push([r * 0.68, y], [r, y + 1.1], [r * 0.68, y + 2.2]);
+    points.push([r * 0.6, L - 5], [0, L]); turn(points, METAL);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.6, 1), new THREE.MeshBasicMaterial({ color: 0x33383b })), slot2 = slot.clone(); slot2.rotation.y = Math.PI / 2;
+    slot.position.y = slot2.position.y = -2.9; g.add(slot, slot2);
+  } else if (h.type === "plug") {
+    const L = h.length, points = [[2.3, 0], [3.9, 0], [3.9, 0.9], [2.95, 1]];
+    for (let y = 5; y < L - 5; y += 4) points.push([2.95, y], [2.5, y + 0.5], [2.95, y + 3.2]);
+    points.push([2.7, L - 3], [2, L], [0, L]); turn(points, NYLON);
+    [0, Math.PI / 2].forEach(a => { const s = new THREE.Mesh(new THREE.BoxGeometry(6.1, L * 0.55, 0.7), new THREE.MeshBasicMaterial({ color: 0x4d5356 })); s.position.y = L * 0.6; s.rotation.y = a; g.add(s); });
+  } else if (h.type === "washer") {
+    turn([[5.5, -0.5], [10, -0.5], [10, 0.5], [5.5, 0.5], [5.5, -0.5]], "#e8e8e4");
+  } else if (h.type === "magnet") {
+    turn([[0, -2], [8, -2], [8, 2], [0, 2]], METAL); turn([[0, 2], [8, 2], [8, 2.6], [0, 2.6]], "#c4533a");
+  }
+  g.position.set(...(h.at || [0, 0, 0])); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...(h.dir || [0, 1, 0])));
+  return g;
+}
+function blockMesh(h) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...h.size), lambert(h.color));
+  m.position.set(...h.min.map((v, i) => v + h.size[i] / 2)); return m;
+}
+function wallMesh(h) {
+  // Half a block with half a hole: the profile across the screw, pushed along it.
+  const g = new THREE.Group(), R = h.hole, a = h.half, full = h.drill + 28, dir = new THREE.Vector3(...h.dir);
+  const inward = h.cut === 1 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), across = inward.clone().cross(dir);
+  const notch = [[-a, 0]]; for (let i = 0; i <= 16; i++) notch.push([-R * Math.cos(i * Math.PI / 16), R * Math.sin(i * Math.PI / 16)]);
+  [[[...notch, [a, 0], [a, a], [-a, a]], 0, h.drill], [[[-a, 0], [a, 0], [a, a], [-a, a]], h.drill - 0.05, full]].forEach(([points, from, to]) => {
+    const e = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(q => new THREE.Vector2(...q))), { depth: to - from, bevelEnabled: false }); e.translate(0, 0, from);
+    g.add(new THREE.Mesh(e, lambert(CONCRETE, { side: THREE.DoubleSide })));
+  });
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, inward, dir)); g.position.set(...h.at);
+  return g;
+}
+function mark(mesh, text, color, below) {
+  const el = document.createElement("div"); el.className = "tag"; el.textContent = text; el.style.color = color; $("scene").append(el);
+  const b = new THREE.Box3().setFromObject(mesh), c = b.getCenter(new THREE.Vector3());
+  tags.push({ el, mesh, pos: mesh.worldToLocal(c), shift: [-0.5, 0, below] });
+}
+const darker = kind => "#" + new THREE.Color(COLORS[kind]).multiplyScalar(0.6).getHexString();
+/** Put a joint, a part or something to buy on the stage. */
+function stageFill(c, labels) {
+  tags = tags.filter(t => { if (t.mesh) t.el.remove(); return !t.mesh; });
+  clear(stageGroup); stageGroup.userData.items = [];
+  const named = new Set(), put = (mesh, data, color) => {
+    stageGroup.add(mesh); mesh.updateMatrixWorld(true); stageGroup.userData.items.push({ mesh, data, pos: mesh.position.clone(), rot: mesh.quaternion.clone() });
+    if (labels && !named.has(data.name) && (data.type !== "block" || data.name === "Zoccoletto")) { named.add(data.name); mark(mesh, data.name, color, /screw|plug/.test(data.type) ? 32 : 0); }
+  };
+  if (c.joint) {
+    c.joint.pieces.forEach(q => put(pieceMesh(q), q, darker(q.kind)));
+    c.joint.hardware.forEach(h => put(h.type === "block" ? blockMesh(h) : h.type === "wall" ? wallMesh(h) : hardwareMesh(h), h, "#4d5a60"));
+  } else if (c.part) {
+    const q = model.parts.find(a => a.id === c.size), s = AlcoveJoints.crop(q, [[-1e5, 1e5], [-1e5, 1e5]]);
+    put(pieceMesh(Object.assign({}, q, { shapes: s.shapes, cuts: [] })), { steps: [], name: c.part.name }, darker(q.kind));
+  } else put(hardwareMesh(Object.assign({}, c.buy, { dir: [0.8, 0.35, -0.45] })), { steps: [], name: c.buy.name }, "#4d5a60");
+}
+function takeApart(f) {
+  const up = new THREE.Vector3(0, 0, 1);
+  stageGroup.userData.items.forEach(({ mesh, data, pos, rot }) => {
+    const amount = at => { const x = Math.max(0, Math.min(1, (f - at[0]) / (at[1] - at[0]))); return x * x * (3 - 2 * x); };
+    mesh.position.copy(pos); mesh.quaternion.copy(rot);
+    if (data.turn) {
+      const pivot = new THREE.Vector3(...data.turn.pivot), q = new THREE.Quaternion().setFromAxisAngle(up, data.turn.angle * amount(data.turn.at));
+      mesh.position.sub(pivot).applyQuaternion(q).add(pivot); mesh.quaternion.premultiply(q);
+    }
+    (data.steps || []).forEach(s => mesh.position.addScaledVector(new THREE.Vector3(...s.by), amount(s.at)));
+  });
+  draw();
+}
+/** Look at everything that will be on the stage, so that nothing leaves the picture while it moves. */
+function frameStage(c, ratio = stageCamera.aspect) {
+  const all = new THREE.Box3();
+  [0, 0.5, 1].forEach(f => { takeApart(f); stageGroup.updateMatrixWorld(true); all.union(new THREE.Box3().setFromObject(stageGroup)); });
+  takeApart(+$("apart").value);
+  const centre = all.getCenter(new THREE.Vector3()), part = c.part && model.parts.find(a => a.id === c.size);
+  let dir = new THREE.Vector3(0.5, -1, 0.45);
+  if (c.joint) dir = new THREE.Vector3(...c.joint.view);
+  else if (part) { const n = new THREE.Vector3(...part.u).cross(new THREE.Vector3(...part.v)); dir = Math.abs(n.z) > 0.5 ? new THREE.Vector3(0.35, -1, 0.9) : Math.abs(n.x) > 0.5 ? new THREE.Vector3(1, -0.5, 0.3) : new THREE.Vector3(0.45, -1, 0.35); }
+  dir.normalize();
+  // Distance at which every corner of the box fits in the picture.
+  const side = new THREE.Vector3(0, 0, 1).cross(dir).normalize(), top = dir.clone().cross(side), k = Math.tan(stageCamera.fov * Math.PI / 360) * 1.02;
+  let far = 20;
+  for (let i = 0; i < 8; i++) {
+    const q = new THREE.Vector3(i & 1 ? all.max.x : all.min.x, i & 2 ? all.max.y : all.min.y, i & 4 ? all.max.z : all.min.z).sub(centre);
+    far = Math.max(far, q.dot(dir) + Math.abs(q.dot(top)) / k, q.dot(dir) + Math.abs(q.dot(side)) / k / ratio);
+  }
+  stageCamera.near = far / 50; stageCamera.far = far * 20; stageCamera.updateProjectionMatrix();
+  stageCamera.position.copy(centre).addScaledVector(dir, far); stageOrbit.target.copy(centre); stageOrbit.update(); draw();
+}
+const keyOf = c => c.joint ? "j:" + c.joint.key : c.part ? "p:" + c.part.name : "b:" + c.buy.name;
+function entries() { return [...closeUps.map(joint => ({ joint })), ...stock.parts.map(part => ({ part, size: part.sizes[0].id })), ...stock.buy.map(buy => ({ buy }))]; }
+
+const pictures = new Map();   // small pictures already drawn
+function showJoints() {
+  closeUps = AlcoveJoints.joints(model); stock = AlcoveJoints.catalogue(model);
+  const list = entries(), was = chosen && keyOf(chosen), same = list.find(c => keyOf(c) === was);
+  ["jointList", "partList", "buyList"].forEach(id => { $(id).textContent = ""; });
+  const images = list.map(c => {
+    const b = document.createElement("button"), img = document.createElement("img"), text = document.createElement("span"), small = document.createElement("small");
+    b.className = "pick"; b.dataset.key = keyOf(c); img.alt = ""; text.textContent = c.joint ? c.joint.title : (c.part || c.buy).name;
+    if (!c.joint) { small.textContent = (c.part || c.buy).count + ((c.part || c.buy).count === 1 ? " pezzo" : " pezzi"); text.append(small); }
+    b.append(img, text); b.onclick = () => choose(c); $(c.joint ? "jointList" : c.part ? "partList" : "buyList").append(b);
+    return img;
+  });
+  if (same && chosen.size && same.part.sizes.some(s => s.id === chosen.size)) same.size = chosen.size;
+  choose(same || list[0]);
+  // Small pictures, one at a time.
+  const token = ++pickToken; let i = 0;
+  (function next() {
+    if (token !== pickToken || i >= list.length) return;
+    const key = JSON.stringify([list[i], i < closeUps.length ? 0 : model.stats.thickness]);
+    if (pictures.has(key)) { images[i++].src = pictures.get(key); return next(); }
+    whenStill(() => { if (token !== pickToken) return; pictures.set(key, thumbnail(list[i])); images[i].src = pictures.get(key); i++; next(); });
+  })();
+}
+function thumbnail(c) {
+  const old = { group: stageGroup, tags, pos: stageCamera.position.clone(), target: stageOrbit.target.clone(), aspect: stageCamera.aspect, near: stageCamera.near, far: stageCamera.far, value: $("apart").value };
+  stage.remove(stageGroup); stageGroup = new THREE.Group(); stage.add(stageGroup); tags = [];
+  $("apart").value = c.joint ? 0.5 : 0;
+  try {
+    stageFill(c, false); stageCamera.aspect = 4 / 3; frameStage(c); takeApart(+$("apart").value);
+    return picture(stage, stageCamera, 216, 162);
+  } finally {
+    clear(stageGroup); stage.remove(stageGroup); stageGroup = old.group; stage.add(stageGroup); tags = old.tags; $("apart").value = old.value;
+    stageCamera.near = old.near; stageCamera.far = old.far; stageCamera.position.copy(old.pos); stageOrbit.target.copy(old.target); stageOrbit.update();
+    stageCamera.aspect = old.aspect; stageCamera.updateProjectionMatrix();
+  }
+}
+function choose(c) {
+  const changed = !chosen || keyOf(chosen) !== keyOf(c) || chosen.size !== c.size;
+  chosen = c; stopPlaying();
+  if (changed) $("apart").value = 0;
+  document.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-pressed", b.dataset.key === keyOf(c)));
+  $("takingName").textContent = (c.joint && c.joint.slider) || "Smonta";
+  stageFill(c, true); describe(c); seeWhole(inPlace && !c.buy); 
+  if (changed) frameStage(c); else takeApart(+$("apart").value);
+}
+/** Close-up, or the whole furniture with these parts picked out. */
+function seeWhole(whole) {
+  inPlace = whole; close = !whole;
+  $("seeWhole").setAttribute("aria-pressed", whole); $("seeClose").setAttribute("aria-pressed", !whole); $("seeWhole").disabled = !!chosen.buy;
+  $("taking").hidden = $("play").hidden = whole || !chosen.joint;
+  orbit.enabled = whole; stageOrbit.enabled = !whole; extras.visible = !whole;
+  const names = chosen.joint ? chosen.joint.names : chosen.part ? [chosen.part.name] : [];
+  partsGroup.children.forEach(m => {
+    const on = names.includes(AlcoveJoints.baseName(m.userData.name)), w = whole && !on;
+    m.material.transparent = w; m.material.opacity = w ? 0.1 : 1; m.material.depthWrite = !w; m.material.needsUpdate = true;
+    m.children[0].material.opacity = w ? 0.12 : 0.55;
+    if (whole) m.material.color.set(on ? COLORS[m.userData.kind] : "#b9b3a8").convertSRGBToLinear();
+  });
+  $("tip").textContent = whole ? "I pezzi a colori pieni sono quelli di questa scheda" : "Trascina per ruotare, scorri per ingrandire" + (chosen.joint && chosen.joint.pieces.some(q => q.cuts.length) ? ". Le facce scure sono tagliate solo per il disegno" : "");
+  if (whole) view("iso", "both"); else draw();
+}
+function leaveJoints() {
+  if (!close && !inPlace) return;
+  stopPlaying(); pickToken++; close = inPlace = false; orbit.enabled = true; stageOrbit.enabled = false; extras.visible = true; $("tip").textContent = HELP;
+  $("taking").hidden = $("play").hidden = true;
+  partsGroup.children.forEach(m => { m.children[0].material.opacity = 0.55; });
+  applyXray(); paint(); view("iso");
+}
+function stopPlaying() { playing++; $("play").textContent = "Mostra il montaggio"; }
+/** Start from the separate parts and put them together. */
+function play() {
+  if ($("play").textContent === "Ferma") return stopPlaying();
+  const token = ++playing, time = 4500; $("play").textContent = "Ferma";
+  let done = -500, last = performance.now();   // it starts with half a second on the separate parts
+  (function frame() {
+    if (token !== playing) return;
+    const now = performance.now(); done += Math.min(50, now - last); last = now;   // a late frame never makes the parts jump
+    const f = Math.min(1, Math.max(0, done / time));
+    $("apart").value = 1 - f; takeApart(1 - f);
+    if (f < 1) requestAnimationFrame(frame); else stopPlaying();
+  })();
+}
+function describe(c) {
+  const host = $("pieceInfo"); host.textContent = "";
+  const add = (tag, text, to = host) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; };
+  const link = (text, to, go) => { const b = add("button", text, to); b.className = "link"; b.onclick = go; };
+  const all = entries(), item = c.joint || c.part || c.buy;
+  add("h2", c.joint ? item.title : item.name);
+  if (c.joint) {
+    add("p", item.what);
+    add("h2", "Come si monta"); const ol = add("ol", ""); item.how.forEach(x => add("li", x, ol));
+    add("h2", "Perché così"); add("p", item.why);
+    add("h2", "Alternative"); add("p", item.other);
+    if (item.open) { add("h2", "Ancora da decidere o provare"); add("p", item.open).className = "open"; }
+    add("h2", "Pezzi coinvolti"); const box = add("div", ""); box.className = "links";
+    item.names.forEach(n => link(n, box, () => choose(all.find(q => q.part && q.part.name === n))));
+    [["screw", "Vite"], ["plug", "Tassello"]].forEach(([type, n]) => { if (item.hardware.some(h => h.type === type)) link(n, box, () => choose(all.find(q => q.buy && q.buy.name === n))); });
+    return;
+  }
+  add("p", item.role);
+  add("p", "Ne servono " + item.count + ".");
+  if (c.part) {
+    add("h2", item.sizes.length > 1 ? "Misure, in cm: clic per vederle" : "Misure, in cm");
+    const t = add("table", "");
+    table(t, item.sizes.map(s => {
+      const b = document.createElement("button"); b.className = "link"; b.textContent = s.count + " × " + s.where; if (s.id === c.size) { b.setAttribute("aria-current", "true"); b.style.fontWeight = 600; b.style.textDecoration = "none"; }
+      b.onclick = () => choose({ part: item, size: s.id }); return [b, it(s.length / 10) + " × " + it(s.width / 10)];
+    }));
+    add("p", "Tutti spessi " + it(model.stats.thickness) + " mm.").className = "hint";
+  }
+  const uses = closeUps.filter(j => c.part ? j.names.includes(item.name) : j.hardware.some(h => h.type === c.buy.type));
+  if (uses.length) { add("h2", "Come si unisce agli altri"); const box = add("div", ""); box.className = "links"; uses.forEach(j => link(j.title, box, () => choose(all.find(q => q.joint === j)))); }
+}
+
+let options = [], drawingToken = 0;
+const el = (tag, className, text, to) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; if (to) to.append(e); return e; };
+function buildChoices() {
+  DECISIONS.forEach(d => {
+    const host = el("div", "choice", "", $("choices")); el("h2", "", d.title, host);
+    const grid = d.options.length && el("div", "options", "", host), adjust = (more, set) => {
+      const box = el("div", "adjust", "", host);
+      const rows = Object.entries(more || {}).map(([k, about]) => {
+        const spec = Object.assign({}, AlcoveModel.SCHEMA.find(q => q.key === k), { measure: false }), cm = spec.unit === "mm" ? 10 : 1;
+        let get = p => p[k] / cm, set = (p, n) => { p[k] = n * cm; };
+        if (about.get) { Object.assign(spec, about); ({ get, set } = about); }
+        else if (spec.options) { spec.label = about; get = p => p[k]; set = (p, x) => { p[k] = x; }; }
+        else Object.assign(spec, { label: about, unit: cm > 1 ? "cm" : spec.unit, min: spec.min / cm, max: spec.max / cm, step: spec.step / cm });
+        return makeRow(box, spec, () => get(params), x => { set(params, spec.options ? x : Math.min(spec.max, Math.max(spec.min, x))); queue(); });
+      });
+      return { box, rows, set };
+    };
+    d.options.forEach(([name, set, more]) => {
+      const b = el("button", "option", "", grid), img = el("img", "", "", b); img.alt = ""; el("span", "", name, b);
+      b.onclick = () => { Object.assign(params, set); syncFields(); $("focus").value = d.focus; update(); tab("3d"); view("iso"); };
+      options.push(Object.assign({ d, b, img }, adjust(more, set)));
+    });
+    if (d.more) options.push(Object.assign({ d, always: true }, adjust(d.more, {})));
+  });
+}
+function syncChoices() {
+  options.forEach(o => {
+    const on = o.always || o.d.keys.every(k => params[k] === o.set[k]);
+    if (o.b) o.b.setAttribute("aria-pressed", on);
+    o.box.hidden = !on || !o.rows.length; if (on) o.rows.forEach(sync => sync());
+  });
+}
+/** Every option is pictured on the current design, one at a time, when nothing else is moving. */
+function drawChoices() {
+  const token = ++drawingToken, todo = options.filter(o => o.b);
+  setTimeout(function next() {
+    if (token !== drawingToken || !todo.length || current !== "3d") return;
+    whenStill(() => {
+      if (token !== drawingToken || current !== "3d") return;
+      const o = todo.shift(), p = Object.assign({}, params, o.set);
+      try { o.img.src = snapshot(AlcoveModel.build(p), p, o.d); o.b.disabled = false; } catch (e) { o.b.disabled = true; o.b.title = e.message; }
+      next();
+    });
+  }, 300);
+}
+
+/* ---------- sending a design ---------- */
+const text64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const from64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+const DESIGN = AlcoveModel.SCHEMA.filter(q => !["measure", "make"].includes(AlcoveModel.LEVELS[q.group]));
+/** The choices only: never the room or the cutting settings. */
+function designOf(p) {
+  const d = { color: p.color };
+  DESIGN.forEach(q => { if (AlcoveModel.LEVELS[q.group] === "concept" || BASIC.has(q.key) || p[q.key] !== START[q.key]) d[q.key] = p[q.key]; });
+  ["shelf_heights", "wardrobe_heights"].forEach(k => { if (p[k].length) d[k] = p[k]; });
+  return d;
+}
+/** Parameters of a design that came from outside: anything unknown or out of range is ignored. */
+function withDesign(d) {
+  const p = Object.assign({}, START);
+  DESIGN.forEach(q => {
+    const v = d[q.key];
+    if (q.options ? q.options.includes(v) : typeof v === "number" && isFinite(v)) p[q.key] = q.options ? v : Math.min(q.max, Math.max(q.min, v));
+  });
+  if (/^#[0-9a-f]{6}$/i.test(d.color)) p.color = d.color;
+  ["shelf_heights", "wardrobe_heights"].forEach(k => { if (Array.isArray(d[k])) p[k] = d[k].filter(v => typeof v === "number" && isFinite(v)).slice(0, 10); });
+  AlcoveModel.build(p);
+  return p;
+}
+const linkOf = () => location.href.split("#")[0].replace(/officina\.html$/, "index.html") + "#d=" + text64(JSON.stringify({ v: 1, n: $("author").value.trim(), t: $("note").value.trim(), d: designOf(params) }));
+function openLink(code) {
+  try {
+    const q = JSON.parse(from64(code)), name = String(q.n || "").slice(0, 40), note = String(q.t || "").slice(0, 400);
+    params = withDesign(q.d || {});
+    $("received").hidden = false; $("received").querySelector("b").textContent = name ? "Il design di " + name : "Un design ricevuto"; $("received").querySelector("span").textContent = note;
+  } catch (e) { $("received").hidden = false; $("received").querySelector("b").textContent = "Il link è incompleto o non valido: chiedi di rimandarlo."; }
+}
+/* The last design stays in this browser, unless the starting one has changed since. */
+const STORE = WORKSHOP ? "officina" : "mansarda", startText = JSON.stringify(START);
+function remember() { try { localStorage.setItem(STORE, JSON.stringify({ start: startText, d: designOf(params) })); } catch (e) { /* private browsing */ } }
+function recall() { try { const q = JSON.parse(localStorage.getItem(STORE)); if (q && q.start === startText) params = withDesign(q.d); } catch (e) { /* nothing usable */ } }
+function setUpSending() {
+  const refresh = () => { $("link").value = linkOf(); $("sent").textContent = ""; };
+  $("share").onclick = () => { $("local").hidden = location.protocol !== "file:"; $("sendNow").hidden = !navigator.share || location.protocol === "file:"; $("copy").classList.toggle("main", $("sendNow").hidden); refresh(); $("send").showModal(); };
+  $("author").oninput = $("note").oninput = refresh;
+  $("author").onkeydown = e => { if (e.key === "Enter") e.preventDefault(); };
+  $("sendNow").onclick = () => navigator.share({ title: "Il mio design della mansarda", url: $("link").value }).catch(() => {});
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("link").value); $("sent").textContent = "Link copiato: incollalo in un messaggio."; }
+    catch (e) { $("link").select(); $("sent").textContent = document.execCommand("copy") ? "Link copiato: incollalo in un messaggio." : "Copia il link qui sopra."; }
+  };
+  $("photo").onclick = () => {
+    const a = document.createElement("a"), old = { pos: camera.position.clone(), target: orbit.target.clone(), aspect: camera.aspect, fov: camera.fov, near: camera.near, lastView, lastFocus };
+    camera.aspect = 4 / 3; view("room"); a.href = picture(scene, camera, 1600, 1200); a.download = "mansarda.jpg"; a.click();
+    camera.aspect = old.aspect; camera.fov = old.fov; camera.near = old.near; camera.updateProjectionMatrix(); camera.position.copy(old.pos); orbit.target.copy(old.target); orbit.update(); lastView = old.lastView; lastFocus = old.lastFocus; draw();
+  };
+  $("received").querySelector("button").onclick = () => { $("received").hidden = true; };
+  $("restart").onclick = () => {
+    if (!confirm("Tornare al design iniziale? Le tue scelte andranno perse.")) return;
+    params = Object.assign({}, START); history.replaceState(null, "", location.href.split("#")[0]); $("received").hidden = true; $("focus").value = "all"; $("open").value = 0; syncFields(); update(); tab("3d"); view("iso");
+  };
+}
+
+/* ---------- update ---------- */
+let queued = false;
+function queue() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }
+function update() {
+  try { model = AlcoveModel.build(params); $("error").textContent = model.checks.filter(c => c.level === "fail" && !/laser/.test(c.text)).map(c => c.text).join(" "); }
+  catch (e) { $("error").textContent = e.message + ". Resta visibile l'ultimo progetto valido."; return; }
+  clear(partsGroup); allParts(model).forEach(p => partsGroup.add(meshFor(p)));
+  layoutParts(); applyXray(); paint(); drawExtras(); showInfo(); syncHeights(); syncOpen(); syncChoices(); remember();
+  if (current === "3d") drawChoices();
+  if (!$("sheets").hidden) showSheets();
+  if (!$("drawings").hidden) showDrawings();
+  if (current === "joints") showJoints();
+}
+function syncOpen() { $("openRow").hidden = current !== "3d" || !model.parts.some(p => p.motion); }
+function showDrawings() { $("drawingList").innerHTML = AlcoveDrawings.sheets(model).map(d => d.svg).join(""); }
+const TABS = { "3d": "tab3d", joints: "tabJoints", drawings: "tabDrawings", sheets: "tabSheets" };
+let current = "3d";
+function tab(name) {
+  current = name;
+  document.querySelectorAll("[data-tabs]").forEach(e => { e.hidden = !e.dataset.tabs.split(" ").includes(name); });
+  for (const n in TABS) $(TABS[n]).setAttribute("aria-pressed", n === name);
+  syncOpen(); drawingToken++;
+  if (name === "joints") { resize(); showJoints(); } else leaveJoints();
+  if (name === "sheets") showSheets(); else if (name === "drawings") { showDrawings(); showMeasures(); } else if (name === "3d") { resize(); if (model) drawChoices(); }
+}
+
+$("tab3d").onclick = () => tab("3d");
+$("tabSheets").onclick = () => tab("sheets");
+$("tabDrawings").onclick = () => tab("drawings");
+$("tabJoints").onclick = () => tab("joints");
+function full(on) { document.body.classList.toggle("full", on); }
+$("fullscreen").onclick = () => {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  const on = !document.body.classList.contains("full"), root = document.documentElement;
+  full(on); $("fullscreen").textContent = on ? "Esci" : "Schermo intero";
+  if (on && root.requestFullscreen) root.requestFullscreen().catch(() => {});   // without it the page still fills the window
+};
+document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; full(on); $("fullscreen").textContent = on ? "Esci" : "Schermo intero"; });
+$("print").onclick = () => {
+  // Print from a hidden frame, so that only the drawings are printed.
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0";
+  f.onload = () => { f.contentWindow.onafterprint = () => f.remove(); f.contentWindow.print(); };
+  f.srcdoc = AlcoveDrawings.page(model); document.body.append(f);
+};
+document.querySelectorAll("[data-view]").forEach(b => { b.onclick = () => { if (!("keep" in b.dataset)) $("focus").value = "all"; view(b.dataset.view); }; });
+$("explode").oninput = $("open").oninput = layoutParts;
+$("walls").onchange = $("furniture").onchange = $("books").onchange = $("screwTags").onchange = drawExtras;
+$("kinds").onchange = paint;
+$("focus").onchange = () => view("iso");
+$("xray").onchange = applyXray;
+$("apart").oninput = () => { stopPlaying(); takeApart(+$("apart").value); };
+$("play").onclick = play;
+$("seeClose").onclick = () => { seeWhole(false); frameStage(chosen); };
+$("seeWhole").onclick = () => { stopPlaying(); seeWhole(true); };
+$("auto").onclick = () => { params.shelf_heights = []; params.wardrobe_heights = []; queue(); };
+$("saveParams").onclick = () => save("parametri.json", JSON.stringify(params, null, 2) + "\n", "application/json");
+/** A zip file without compression, enough for a few drawings. */
+function zip(files) {
+  const table = Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const bytes = (...parts) => new Uint8Array(parts.flatMap(([value, size]) => Array.from({ length: size }, (_, i) => (value >>> (8 * i)) & 255)));
+  const body = [], index = []; let at = 0, listed = 0;
+  files.forEach(f => {
+    const name = new TextEncoder().encode(f.name), data = new TextEncoder().encode(f.text);
+    let crc = ~0; data.forEach(b => { crc = table[(crc ^ b) & 255] ^ (crc >>> 8); }); crc = ~crc >>> 0;
+    const common = [[20, 2], [0x800, 2], [0, 2], [0, 2], [33, 2], [crc, 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2]];
+    body.push(bytes([0x04034b50, 4], ...common), name, data);
+    index.push(bytes([0x02014b50, 4], [20, 2], ...common, [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]), name);
+    at += 30 + name.length + data.length; listed += 46 + name.length;
+  });
+  return new Blob([...body, ...index, bytes([0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [listed, 4], [at, 4], [0, 2])], { type: "application/zip" });
+}
+const quoteOf = () => AlcoveModel.quote(model, !!$("flat").value);
+$("quoteZip").onclick = () => { const q = quoteOf(); save("preventivo.zip", zip([{ name: "richiesta.txt", text: q.text }, ...q.files]), "application/zip"); };
+$("quoteText").onclick = async () => {
+  try { await navigator.clipboard.writeText(quoteOf().text); $("quoted").textContent = "Testo copiato. Completa le parti tra parentesi quadre."; }
+  catch (e) { $("quoted").textContent = "Copia non riuscita: il testo è anche nel file .zip."; }
+};
+$("openDesign").onclick = () => { $("pasted").value = ""; $("pasteError").textContent = ""; $("open-design").showModal(); };
+$("openPasted").onclick = () => {
+  const code = $("pasted").value.match(/#(?:.*&)?d=([\w-]+)/);
+  if (!code) { $("pasteError").textContent = "Questo non è il link di un design."; return; }
+  openLink(code[1]); $("open-design").close(); syncFields(); update(); tab("3d"); view("iso");
+};
+$("pasted").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("openPasted").click(); } };
+$("saveFit").onclick = () => save("prova-incastri.dxf", AlcoveModel.sheetDXF(AlcoveModel.coupon(params).sheets[0]), "application/dxf");
+$("loadParams").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  try {
+    const p = JSON.parse(await e.target.files[0].text()); AlcoveModel.build(p);
+    params = Object.assign(AlcoveModel.defaults(), p); syncFields(); update(); tab("3d"); view("iso"); $("open-design").close();
+  } catch (err) { $("pasteError").textContent = "Impossibile caricare il file: " + err.message; }
+  e.target.value = "";
+};
+
+if (WORKSHOP) { document.body.classList.add("workshop"); document.title = $("title").textContent = "Officina della mansarda"; $("share").textContent = "Condividi"; }
+const received = location.hash.match(/(?:^#|&)d=([\w-]+)/);
+if (received) openLink(received[1]); else recall();
+addEventListener("hashchange", () => { const q = location.hash.match(/(?:^#|&)d=([\w-]+)/); if (q) { openLink(q[1]); syncFields(); update(); } });
+$("tip").textContent = HELP; buildColors(); buildControls(); buildChoices(); setUpSending(); syncFields(); initScene(); update(); resize(); view("iso"); $("taking").hidden = $("play").hidden = true;
+// Optional start state, for example index.html#tab=sheets or #explode=0.6&books
+location.hash.slice(1).split("&").forEach(h => {
+  const [k, v] = h.split("=");
+  if (k === "tab" && v in TABS && WORKSHOP) tab(v);
+  if (k === "explode") { $("explode").value = v; layoutParts(); }
+  if (k === "open") { $("open").value = v; layoutParts(); }
+  if (k === "nopanels") full(true);
+  if (k === "nobooks") { $("books").checked = false; drawExtras(); }
+  if (k === "focus") { $("focus").value = v; view("iso"); }
+  if (k === "color") setColor("#" + v);
+  if (k === "xray") { $("xray").checked = true; applyXray(); }
+  if (k === "view") view(v);
+  if (k === "piece") { const c = entries().find(q => keyOf(q) === decodeURIComponent(v)); if (c) choose(c); }
+});
+</script>
+</body>
+</html>

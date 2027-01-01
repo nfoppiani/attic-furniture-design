@@ -1,0 +1,12 @@
+{
+  "material_thickness": 9,
+  "scale": 1,
+  "press_fit": 0.1,
+  "loose_fit": 0.3,
+  "kerf": 0.2,
+  "hanging_front": "Aperta",
+  "wardrobe_front": "Ante a cerniera",
+  "wardrobe_depth": 250,
+  "divider": "Comodino semplice",
+  "sleep_shift": 300
+}

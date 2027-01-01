@@ -1,0 +1,10 @@
+{
+  "material_thickness": 3,
+  "scale": 0.3333,
+  "press_fit": 0.2,
+  "loose_fit": 0.2,
+  "kerf": 0.2,
+  "hanging_front": "Armadio chiuso fino in alto",
+  "wardrobe_front": "Ante a cerniera",
+  "wardrobe_depth": 330
+}
