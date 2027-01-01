@@ -1,5 +1,6 @@
 """Run the JavaScript in model/ from Python, so the geometry is only defined once."""
 
+import atexit
 import json
 from functools import cache
 from pathlib import Path
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 @cache
 def _context() -> MiniRacer:
     context = MiniRacer()
+    atexit.register(context.close)   # left open, it sometimes hangs when Python exits
     for name in ("model.js", "drawings.js", "joints.js"):
         context.eval((ROOT / "model" / name).read_text())
     return context
