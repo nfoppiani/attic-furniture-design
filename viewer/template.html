@@ -17,6 +17,7 @@
   main { grid-row: 3; }
   #controls { border-right: 1px solid var(--line); }
   #info { border-left: 1px solid var(--line); width: 300px; }
+  body.workshop .friends { display: none; }
   body:not(.workshop) .tech { display: none; }   /* the friends' page */
   h1 { font-size: 18px; margin: 0; }
   h2 { font-size: 14px; margin: 20px 0 8px; }
@@ -50,12 +51,20 @@
   #sheets figcaption { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   #sheets svg { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); }
   #sheets svg path, #sheets svg circle { stroke-width: 1px; vector-effect: non-scaling-stroke; }
-  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  #wood { display: flex; align-items: center; gap: 10px; }
-  #edgeRow { white-space: nowrap; }
-  .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
-  .swatch[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #custom { width: 34px; height: 26px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  #bar { position: relative; z-index: 5; }
+  #wood { position: relative; border: 0; padding: 0; }
+  #wood > summary { display: flex; align-items: center; gap: 8px; font-weight: 400; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; background: #fff; list-style: none; }
+  #wood > summary::-webkit-details-marker { display: none; }
+  #wood > summary::after { content: "▾"; color: var(--soft); }
+  #wood > summary:hover, #wood[open] > summary { border-color: var(--accent); }
+  #woodDot { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+  #wood > div { position: absolute; top: calc(100% + 6px); left: 0; width: 400px; max-width: calc(100vw - 24px); max-height: 70vh; overflow-y: auto; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px #1c262333; }
+  #wood h2 { margin: 14px 0 6px; } #wood h2:first-child { margin-top: 0; }
+  .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .swatch { display: flex; align-items: center; gap: 8px; text-align: left; padding: 5px 8px; line-height: 1.2; }
+  .swatch i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+  #custom { width: 30px; height: 24px; padding: 1px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .edge { display: block; width: 100%; text-align: left; margin: 6px 0; line-height: 1.3; } .edge small { display: block; color: var(--soft); } .edge[aria-pressed=true] small { color: inherit; }
   .fixed { white-space: nowrap; }
   [hidden] { display: none !important; }
   ul { list-style: none; margin: 0; padding: 0; }
@@ -76,8 +85,25 @@
   body.full main { grid-row: 1; }
   #received { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 16px; background: #e3efe9; border-bottom: 1px solid var(--line); }
   #received span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 5.8em; overflow-y: auto; }
-  .choice { margin-bottom: 26px; }
-  .choice h2 { font-size: 16px; margin: 0 0 8px; }
+  .intro { margin: 0 0 12px; }
+  .step { border: 1px solid var(--line); border-radius: 6px; padding: 0; margin-bottom: 10px; background: #fff; }
+  .step[open] { border-color: var(--accent); }
+  .step > summary { display: grid; grid-template-columns: 28px 1fr 14px; gap: 10px; align-items: center; padding: 11px 12px; list-style: none; line-height: 1.3; }
+  .step > summary::-webkit-details-marker { display: none; }
+  .step > summary::after { content: "▾"; color: var(--soft); } .step[open] > summary::after { content: "▴"; }
+  .step > summary:hover b { color: var(--accent); }
+  .step .number { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--accent); color: var(--accent); }
+  .step[open] .number { background: var(--accent); color: #fff; }
+  .step summary b { display: block; font-size: 16px; } .step summary small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); }
+  .step > div { padding: 2px 12px 12px; }
+  .choice { margin-bottom: 20px; }
+  .choice h2 { font-size: 15px; margin: 0 0 8px; }
+  .about { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--accent); }
+  .next { width: 100%; }
+  #tour { position: fixed; inset: 0; z-index: 20; }
+  #tourSpot { position: fixed; border-radius: 6px; box-shadow: 0 0 0 9999px #1c2623a8; outline: 2px solid #fff; pointer-events: none; }
+  #tourCard { position: fixed; width: min(340px, calc(100vw - 24px)); padding: 16px; background: var(--panel); border-radius: 8px; box-shadow: 0 8px 24px #1c262355; }
+  #tourCard h2 { font-size: 17px; margin: 0 0 6px; } #tourCard p { margin: 0 0 14px; } #tourCard .buttons { align-items: center; } #tourCount { color: var(--soft); font-size: 13px; margin-right: auto; }
   .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .option { padding: 0; overflow: hidden; border-radius: 6px; text-align: left; display: flex; flex-direction: column; }
   .option img { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--bg); object-fit: cover; }
@@ -112,12 +138,13 @@
   .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; }
   @media (max-width: 820px) {
     body, body.full { display: flex; flex-direction: column; }
-    #bar { padding: 8px 12px; gap: 6px 10px; } h1 { font-size: 16px; }
+    #bar { padding: 8px 10px; gap: 6px 8px; } #wood > summary { gap: 6px; } #woodDot { width: 16px; height: 16px; } h1 { font-size: 16px; }
     main { order: 1; flex: 0 0 52%; } body.full main { flex: 1; }
     #controls { order: 2; flex: 1; border: 0; border-top: 1px solid var(--line); } #info { order: 3; width: auto; flex: 0 0 30%; border: 0; border-top: 1px solid var(--line); }
     #tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 10px; min-height: 0; } #tools .buttons { flex-wrap: nowrap; } #tools button, #tools label { white-space: nowrap; }
     body.workshop #tools { flex-wrap: wrap; overflow: visible; } #tip { display: none; }
-    button { min-height: 36px; } #wood { order: 1; width: 100%; flex-wrap: wrap; } #wood > span { display: none; } .swatches { flex: 1; flex-wrap: nowrap; justify-content: space-between; } .swatch { min-height: 26px; }
+    button { min-height: 36px; } #bar button, #wood > summary { padding: 5px 8px; white-space: nowrap; font-size: 14px; } #wood button { white-space: normal; }
+    body:not(.workshop) #bar .end { display: contents; } body:not(.workshop) #bar h1 { margin-right: auto; } #guide { order: 1; } #restart { order: 2; } #wood { order: 3; } #share { order: 4; margin-left: auto; } #wood > div { max-height: 60vh; }
   }
 </style>
 </head>
@@ -127,12 +154,17 @@
   <nav id="tabs" class="buttons tech">
     <button id="tab3d" aria-pressed="true">Design</button><button id="tabJoints" aria-pressed="false">Pezzi e incastri</button><button id="tabDrawings" aria-pressed="false">Disegni e misure</button><button id="tabSheets" aria-pressed="false">Taglio e preventivo</button>
   </nav>
-  <div id="wood" data-tabs="3d"><span>Colore del legno</span><div class="swatches" id="swatches"></div><label id="edgeRow">Bordi <select id="edge" title="Nel compensato il taglio mostra gli strati, e il laser lo scurisce"></select></label></div>
-  <div class="buttons end"><button id="openDesign" class="tech">Apri un design</button><button id="restart">Ricomincia</button><button id="share" class="main">Manda il tuo design</button></div>
+  <details id="wood" data-tabs="3d"><summary><span id="woodDot"></span><span id="woodName"></span></summary><div>
+    <h2>Legno a vista</h2><div class="swatches" id="swatches"></div>
+    <h2>Colore coprente</h2><div class="swatches" id="paints"></div>
+    <h2>Bordi tagliati</h2><p class="hint">I mobili sono in compensato: sul taglio si vedono gli strati.</p><div id="edges"></div>
+  </div></details>
+  <div class="buttons end"><button id="openDesign" class="tech">Apri un design</button><button id="guide" class="friends">Guida</button><button id="restart">Ricomincia</button><button id="share" class="main">Manda il tuo design</button></div>
 </header>
 <div id="received" hidden><div><b></b><span></span></div><button>Chiudi</button></div>
 <aside id="controls">
   <section data-tabs="3d">
+    <p class="intro">Quattro scelte, in qualsiasi ordine. Aprine una per cambiarla.</p>
     <div id="choices"></div>
     <details><summary>Altre misure</summary><p class="hint">Vanno già bene così: servono solo a chi vuole rifinire.</p><div id="level-main"></div>
       <details><summary>Altezza dei ripiani</summary><p class="hint">Il più basso è fisso, e nella libreria anche quello centrale.</p><div id="heights"></div><button id="auto">Distanzia in modo uniforme</button></details></details>
@@ -223,6 +255,11 @@
   <p id="sent" role="status"></p>
 </form></dialog>
 
+<div id="tour" hidden><div id="tourSpot"></div><div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+  <h2 id="tourTitle"></h2><p id="tourText"></p>
+  <div class="buttons"><span id="tourCount"></span><button id="tourSkip">Salta</button><button id="tourNext" class="main"></button></div>
+</div></div>
+
 <script>/*{{THREE}}*/</script>
 <script>/*{{ORBIT}}*/</script>
 <script>/*{{MODEL}}*/</script>
@@ -238,7 +275,9 @@ const LABEL = { ok: "OK", warn: "Attenzione", fail: "Problema" };
 const PRESETS = { cardboard: "Cartone 1:3", wood: "Legno" };
 const FINISHES = [["Betulla naturale", "#e6cfa3"], ["Rovere", "#c49a66"], ["Ciliegio, come la porta", "#a8622f"], ["Noce", "#6f4a32"],
   ["Bianco", "#f4f2ec"], ["Grigio chiaro", "#b9bdbb"], ["Verde salvia", "#93a58d"], ["Blu notte", "#2f4058"], ["Antracite", "#3a3d40"]];
-const EDGES = [["laser", "Scuriti dal laser"], ["sanded", "Carteggiati, strati a vista"], ["covered", "Coperti, come le facce"]];
+const PAINTS = 4;   // from here on the finishes hide the grain
+const EDGES = [["sanded", "Carteggiati, strati a vista", "Righe chiare e sottili. Un po' di lavoro a mano."], ["laser", "Scuriti dal laser", "Un contorno quasi nero, come esce dal taglio. Il meno lavoro."],
+  ["covered", "Coperti, come le facce", "Tutto di un colore, con una striscia di legno incollata o smalto. Il più lavoro."]];
 const SHADE = { side: 0, fixed: 0.025, movable: 0.025, beam: -0.04, clip: -0.06, base: -0.05, door: 0.01 };
 const WORKSHOP = !!DATA.workshop;   // the page for who builds the furniture; friends get the one without technical parts
 const HELP = "Trascina per ruotare, scorri per ingrandire, punta un pezzo per vederne il nome";
@@ -254,6 +293,7 @@ function makeRow(host, spec, get, set) {
   const text = document.createElement("span"); text.textContent = spec.label + (spec.unit ? " (" + spec.unit + ")" : "");
   label.append(text);
   if (spec.measure) { const m = document.createElement("span"); m.className = "measure"; m.textContent = "da misurare"; label.append(m); }
+  if (spec.limits) el("span", "unit fixed", spec.limits, label);
   row.append(label); host.append(row);
   if (spec.options) {
     const sel = document.createElement("select"); sel.id = id;
@@ -317,19 +357,25 @@ function showMeasures() {
 }
 function setColor(c) { params.color = c; syncColor(); paint(); if (current === "3d") { drawChoices(); remember(); } }
 function syncColor() {
-  $("edge").value = params.edge;
-  $("custom").value = params.color;
+  const known = FINISHES.find(f => f[1] === params.color);
+  $("custom").value = params.color; $("woodDot").style.background = params.color;
+  $("woodName").textContent = "Legno: " + (known ? known[0].split(",")[0] : "altro colore");
   document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.color === params.color));
+  document.querySelectorAll(".edge").forEach(b => b.setAttribute("aria-pressed", b.dataset.edge === params.edge));
 }
 function buildColors() {
-  FINISHES.forEach(([name, color]) => {
-    const b = document.createElement("button"); b.className = "swatch"; b.title = name; b.setAttribute("aria-label", name);
-    b.dataset.color = color; b.style.background = color; b.onclick = () => setColor(color); $("swatches").append(b);
+  FINISHES.forEach(([name, color], i) => {
+    const b = el("button", "swatch", "", $(i < PAINTS ? "swatches" : "paints"));
+    el("i", "", "", b).style.background = color; b.append(name); b.dataset.color = color; b.onclick = () => setColor(color);
   });
-  const c = document.createElement("input"); c.type = "color"; c.id = "custom"; c.title = "Altro colore"; c.setAttribute("aria-label", "Altro colore");
-  c.oninput = () => setColor(c.value); $("swatches").append(c);
-  EDGES.forEach(([key, name]) => $("edge").append(new Option(name, key)));
-  $("edge").onchange = () => { params.edge = $("edge").value; setColor(params.color); };
+  const other = el("label", "swatch", "", $("paints")), c = el("input", "", "", other); c.type = "color"; c.id = "custom"; other.append("Un altro");
+  c.oninput = () => setColor(c.value);
+  EDGES.forEach(([key, name, about]) => {
+    const b = el("button", "edge", name, $("edges")); el("small", "", about, b);
+    b.dataset.edge = key; b.onclick = () => { params.edge = key; setColor(params.color); };
+  });
+  addEventListener("pointerdown", e => { if (!$("wood").contains(e.target)) $("wood").open = false; });
+  addEventListener("keydown", e => { if (e.key === "Escape" && $("wood").open) { $("wood").open = false; $("wood").firstElementChild.focus(); } });
 }
 
 let heightRows = [], heightKey = "";
@@ -443,6 +489,7 @@ function view(name, f = $("focus").value) {
   const e = model.room.endX, x = e + params.sleep_gap + params.sleep_shift;
   const inside = name === "room" ? [[-1000, -1150, 1680], [2300, -2150, 800], 75]
     : name === "door" ? [[model.room.doorX + 380, -520, 1620], [e + 150, -1900, 750], 72]
+    : name === "ends" ? [[model.room.doorX + 330, -800, 1950], [model.room.doorX - 110, -130, 950], 38]   // close to the library end, for the pictures
     : name === "bed" ? [[x + 1150, -1250, 1250], [e - 300, -850, 800], 72]
     : name === "sofa" ? [[model.room.leftX + 520, -(model.room.leftDepth + params.sofa_gap + 1250), 1130], [e - 250, -850, 900], 68]
     : name === "side" && f === "div" ? [[e - 2500, -1000, 1000], [e + 200, -850, 850], 50]
@@ -935,24 +982,40 @@ const wide = (key, niche, least) => ({ label: "Larghezza", ...CM, min: (niche(ST
   get: p => (niche(p) - p[key]) / 10, set: (p, n) => { p[key] = niche(p) - n * 10; } });
 const OUT = "Quanto sporge dal filo del muro", WALL_GAP = "Distanza dal muro", BED = "Quanto si sposta il letto verso il fondo";
 /* Each option is a set of parameter changes applied to the current design; `more` are the settings worth changing for it. */
+const SIDES = "Lati della porta", tell = (n, one, many) => n + " " + (n === 1 ? one : many), cm = mm => it(Math.round(mm) / 10, Math.round(mm) % 10 ? 1 : 0);
+const shelvesOf = key => model.modules.find(m => m.key === key).levels.length - 1, outOf = mm => mm > 0 ? "sporge " + cm(mm) + " cm" : "a filo del muro";
+/* An option is a name, its changes, its settings and what choosing it means. */
 const DECISIONS = [
-  { title: "Accanto al letto", keys: ["divider"], focus: "div", furniture: true, options: [
-    ["Solo un comodino", { divider: "Comodino semplice", sleep_shift: 300 }, { night_out: WALL_GAP, night_away: "Distanza dal letto", night_width: "Larghezza", night_length: "Lunghezza, lungo il letto", night_height: "Altezza", night_shelves: "Numero di ripiani", night_open: "Aperto", sleep_shift: BED }],
-    ["Scaffali a gradoni", { divider: "Scaffali a gradoni", sleep_shift: 300 }, { stair_out: WALL_GAP, stair_away: "Distanza dall'armadio", stair_rows: "Altezza, in scomparti", stair_cube: "Lato degli scomparti", divider_depth: "Profondità", sleep_shift: BED }],
-    ["Ripiani sospesi", { divider: "Ripiani sospesi a cavi", sleep_shift: 300 }, { hang_out: WALL_GAP, hang_away: "Distanza dall'armadio", hang_shelves: "Numero di ripiani", night_height: "Altezza del ripiano più basso", hang_length: "Lunghezza", divider_depth: "Profondità", sleep_shift: BED }],
-    ["Niente", { divider: "Niente", sleep_shift: 0 }, { sleep_shift: BED }]] },
-  { title: "Vestiti appesi", keys: ["hanging_front"], focus: "war", options: [
-    ["Tubo a vista", { hanging_front: "Aperta", wardrobe_depth: 210 }], ["Armadio chiuso", { hanging_front: "Armadio chiuso fino in alto", wardrobe_depth: 330 }]] },
-  { title: "Ripiani del guardaroba", keys: ["wardrobe_front"], focus: "war", open: 0.45, options: [
-    ["Aperti", { wardrobe_front: "Aperto" }], ["Ante a cerniera", { wardrobe_front: "Ante a cerniera" }], ["Ante scorrevoli", { wardrobe_front: "Ante scorrevoli", wardrobe_depth: p => Math.max(p.wardrobe_depth, 235) }]], more: { wardrobe_shelves: count("wardrobe_shelves", 5, () => 1) } },
-  { title: "Misure del guardaroba", options: [], more: {
-    wardrobe_depth: { label: OUT, ...CM, min: 0, max: 40, get: p => (p.wardrobe_depth - p.right_depth - p.zoccoletto_thickness) / 10, set: (p, n) => { p.wardrobe_depth = p.right_depth + p.zoccoletto_thickness + n * 10; } },
-    wardrobe_short: wide("wardrobe_short", p => p.right_width + p.zoccoletto_thickness, 500), wardrobe_height: "Altezza della parte bassa" } },
-  { title: "Libreria", options: [], more: {
+  { title: "Misure", options: [], more: {
     front_recess: { label: OUT, ...CM, min: 0, max: 20, get: p => Math.max(0, -p.front_recess / 10), set: (p, n) => { p.front_recess = n ? -n * 10 : 5; } },   // half a centimetre back looks flush even if the wall is not straight
     lib_short: wide("lib_short", p => p.alcove_width + p.zoccoletto_thickness, 300), movable_shelves: count("movable_shelves", 10, p => 1 + p.fixed_shelves) } },
-  { title: "Fianchi verso la porta", keys: ["end_style"], focus: "both", options: [["Ripiani arrotondati", "Arrotondata"], ["Ripiani a triangolo", "A triangolo"], ["Fianco pieno", "Fianco pieno"], ["Fianco con aperture", "Fianco con aperture"]]
-    .map(([name, end_style], i) => [name, { end_style }, i < 2 ? { end_match: "Ai due lati della porta", end_length: "Larghezza dei ripiani", wardrobe_end_length: "Larghezza nel guardaroba, se indipendenti" } : {}]) }
+  { title: "Forma", keys: ["end_style"], focus: "both", view: "ends", options: [
+    ["Ripiani arrotondati", "Arrotondata", "Piccoli ripiani aperti verso la porta, senza spigoli dove si passa."], ["Ripiani a triangolo", "A triangolo", "Piccoli ripiani aperti verso la porta, tagliati dritti in diagonale."],
+    ["Fianco pieno", "Fianco pieno", "Il mobile finisce con un pannello liscio: niente ripiani verso la porta."], ["Fianco con aperture", "Fianco con aperture", "Un pannello alleggerito da aperture: niente ripiani verso la porta, e meno legno."]]
+    .map(([name, end_style, about], i) => [name, { end_style }, i < 2 ? { end_match: "I due lati", end_length: "Larghezza dei ripiani", wardrobe_end_length: "Larghezza dal lato del guardaroba" } : {}, () => about]) },
+  { title: "In alto: vestiti appesi", keys: ["hanging_front"], focus: "war", options: [
+    ["Tubo a vista", { hanging_front: "Aperta", wardrobe_depth: 210 }, {}, () => "I vestiti restano a vista" + (model.rod ? ", circa " + model.rod.count + " camicie" : "") + ". La stanza sembra più ampia, ma prendono polvere."],
+    ["Armadio chiuso", { hanging_front: "Armadio chiuso fino in alto", wardrobe_depth: 330 }, {}, () => "Ante fino in alto: vestiti nascosti e riparati dalla polvere. Il mobile è più profondo, usa più legno e si nota di più."]] },
+  { title: "In basso: ripiani", keys: ["wardrobe_front"], focus: "war", open: 0.45, options: [
+    ["Aperti", { wardrobe_front: "Aperto" }, {}, () => "Tutto a portata di mano e a vista. È la soluzione più semplice."],
+    ["Ante a cerniera", { wardrobe_front: "Ante a cerniera" }, {}, () => "Nascondono il contenuto e si aprono del tutto. Davanti serve spazio per aprirle."],
+    ["Ante scorrevoli", { wardrobe_front: "Ante scorrevoli", wardrobe_depth: p => Math.max(p.wardrobe_depth, 235) }, {}, () => "Non occupano spazio davanti, ma si apre solo metà mobile alla volta. Il mobile deve essere un po' più profondo."]], more: { wardrobe_shelves: count("wardrobe_shelves", 5, () => 1) } },
+  { title: "Misure", options: [], more: {
+    wardrobe_depth: { label: OUT, ...CM, min: 0, max: 40, get: p => (p.wardrobe_depth - p.right_depth - p.zoccoletto_thickness) / 10, set: (p, n) => { p.wardrobe_depth = p.right_depth + p.zoccoletto_thickness + n * 10; } },
+    wardrobe_short: wide("wardrobe_short", p => p.right_width + p.zoccoletto_thickness, 500), wardrobe_height: "Altezza della parte bassa" } },
+  { title: "Che cosa mettere", keys: ["divider"], focus: "div", furniture: true, options: [
+    ["Solo un comodino", { divider: "Comodino semplice", sleep_shift: 300 }, { night_out: WALL_GAP, night_away: "Distanza dal letto", night_width: "Larghezza", night_length: "Lunghezza, lungo il letto", night_height: "Altezza", night_shelves: "Numero di ripiani", night_open: "Aperto", sleep_shift: BED }, () => "Un mobiletto piccolo, che lascia la stanza più libera e si può spostare."],
+    ["Scaffali a gradoni", { divider: "Scaffali a gradoni", sleep_shift: 300 }, { stair_out: WALL_GAP, stair_away: "Distanza dall'armadio", stair_rows: "Altezza, in scomparti", stair_cube: "Lato degli scomparti", divider_depth: "Profondità", sleep_shift: BED }, () => "Molto posto per libri e oggetti, e separa un po' la zona del letto. Lontano dal muro è meno stabile."],
+    ["Ripiani sospesi", { divider: "Ripiani sospesi a cavi", sleep_shift: 300 }, { hang_out: WALL_GAP, hang_away: "Distanza dall'armadio", hang_shelves: "Numero di ripiani", night_height: "Altezza del ripiano più basso", hang_length: "Lunghezza", divider_depth: "Profondità", sleep_shift: BED }, () => "Ripiani leggeri appesi a quattro cavi: il pavimento resta libero, ma servono fori nel soffitto."],
+    ["Niente", { divider: "Niente", sleep_shift: 0 }, { sleep_shift: BED }, () => "Nessun mobile accanto al letto, che può restare dov'è ora."]] }
+];
+/* What people choose, in the order of the room from left to right, with what is chosen now. */
+const picked = d => (d.options.find(o => d.keys.every(k => params[k] === o[1][k])) || [""])[0], [LIB, ENDS, HANG, FRONT, WAR, NEAR] = DECISIONS;
+const STEPS = [
+  { title: "Libreria", focus: "lib", parts: [LIB], now: () => tell(shelvesOf("lib"), "ripiano", "ripiani") + ", " + outOf(-params.front_recess) },
+  { title: SIDES, focus: "both", parts: [ENDS], now: () => picked(ENDS) },
+  { title: "Guardaroba", focus: "war", parts: [HANG, FRONT, WAR], now: () => [picked(HANG), picked(FRONT).toLowerCase().replace("aperti", "ripiani aperti"), outOf(params.wardrobe_depth - params.right_depth - params.zoccoletto_thickness)].join(", ") },
+  { title: "Accanto al letto", focus: "div", parts: [NEAR], now: () => picked(NEAR) + (picked(NEAR) === NEAR.options[0][0] ? ", alto " + cm(params.night_height) + " cm" : "") }
 ];
 /** Settings shown next to the choices, so not repeated among the finer ones. */
 const BASIC = new Set(DECISIONS.flatMap(d => [d.more, ...d.options.map(o => o[2])]).flatMap(more => Object.keys(more || {})));
@@ -1225,38 +1288,90 @@ const el = (tag, className, text, to) => { const e = document.createElement(tag)
 /** An option may depend on the current design, for example to be deep enough for its doors. */
 const changes = (set, p) => Object.fromEntries(Object.entries(set).map(([k, x]) => [k, typeof x === "function" ? x(p) : x]));
 function buildChoices() {
-  DECISIONS.forEach(d => {
-    const host = el("div", "choice", "", $("choices")); el("h2", "", d.title, host);
-    const grid = d.options.length && el("div", "options", "", host), adjust = (more, set) => {
-      const box = el("div", "adjust", "", host);
-      const rows = Object.entries(more || {}).map(([k, about]) => {
-        const spec = Object.assign({}, AlcoveModel.SCHEMA.find(q => q.key === k), { measure: false }), cm = spec.unit === "mm" ? 10 : 1;
-        let get = p => p[k] / cm, set = (p, n) => { p[k] = n * cm; };
-        if (about.get) { Object.assign(spec, about); ({ get, set } = about); }
-        else if (spec.options) { spec.label = about; get = p => p[k]; set = (p, x) => { p[k] = x; }; }
-        else Object.assign(spec, { label: about, unit: cm > 1 ? "cm" : spec.unit, min: spec.min / cm, max: spec.max / cm, step: spec.step / cm });
-        return makeRow(box, spec, () => get(params), x => { set(params, spec.options ? x : Math.min(spec.max, Math.max(spec.min, x))); queue(); });
-      });
-      return { box, rows, set };
-    };
-    d.options.forEach(([name, set, more]) => {
-      const b = el("button", "option", "", grid), img = el("img", "", "", b); img.alt = ""; el("span", "", name, b);
-      b.onclick = () => { Object.assign(params, changes(set, params)); syncFields(); $("focus").value = d.focus; update(); tab("3d"); view("iso"); };
-      options.push(Object.assign({ d, b, img }, adjust(more, set)));
-    });
-    if (d.more) options.push(Object.assign({ d, always: true }, adjust(d.more, {})));
+  STEPS.forEach((step, n) => {
+    const box = step.box = el("details", "step", "", $("choices")), head = el("summary", "", "", box), text = (el("span", "number", String(n + 1), head), el("span", "", "", head)), body = el("div", "", "", box);
+    el("b", "", step.title, text); step.text = el("small", "", "", text);
+    head.onclick = e => { e.preventDefault(); openStep(box.open ? null : step); };
+    step.parts.forEach(d => buildDecision(d, body, step.parts.length > 1));
+    const following = STEPS[n + 1];
+    if (following || !WORKSHOP) { const b = el("button", "next", following ? "Avanti: " + following.title : "Fatto: manda il tuo design", body); b.onclick = () => following ? openStep(following) : $("share").click(); if (!following) b.classList.add("main"); }
   });
+}
+/** One choice open at a time, with the 3D view on what it changes. */
+function openStep(step) {
+  STEPS.forEach(s => { s.box.open = s === step; });
+  if (!step) return;
+  $("focus").value = step.focus; view("iso"); drawChoices();
+  const list = $("controls"); list.scrollTop += step.box.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
+}
+function buildDecision(d, to, titled) {
+  const host = el("div", "choice", "", to); if (titled) el("h2", "", d.title, host);
+  const grid = d.options.length && el("div", "options", "", host), adjust = (more, set, about) => {
+    const box = el("div", "adjust", "", host), note = about && el("p", "about", "", box);
+    const rows = Object.entries(more || {}).map(([k, label]) => {
+      const spec = Object.assign({}, AlcoveModel.SCHEMA.find(q => q.key === k), { measure: false }), cm = spec.unit === "mm" ? 10 : 1;
+      let get = p => p[k] / cm, set = (p, n) => { p[k] = n * cm; };
+      if (label.get) { Object.assign(spec, label); ({ get, set } = label); }
+      else if (spec.options) { spec.label = label; get = p => p[k]; set = (p, x) => { p[k] = x; }; }
+      else Object.assign(spec, { label, unit: cm > 1 ? "cm" : spec.unit, min: spec.min / cm, max: spec.max / cm, step: spec.step / cm });
+      const short = v => it(v, v % 1 ? 1 : 0);
+      if (!spec.options) spec.limits = "da " + short(spec.min) + " a " + short(spec.max);
+      const sync = makeRow(box, spec, () => get(params), x => { set(params, spec.options ? x : Math.min(spec.max, Math.max(spec.min, x))); queue(); }), row = box.lastChild;
+      return () => { if (k === "wardrobe_end_length") row.hidden = params.end_match === "Simmetrici"; sync(); };
+    });
+    return { box, rows, set, note, about };
+  };
+  d.options.forEach(([name, set, more, about]) => {
+    const b = el("button", "option", "", grid), img = el("img", "", "", b); img.alt = ""; el("span", "", name, b);
+    b.onclick = () => { Object.assign(params, changes(set, params)); syncFields(); $("focus").value = d.focus; update(); tab("3d"); view("iso"); };
+    options.push(Object.assign({ d, b, img }, adjust(more, set, about)));
+  });
+  if (d.more) options.push(Object.assign({ d, always: true }, adjust(d.more, {})));
 }
 function syncChoices() {
   options.forEach(o => {
     const on = o.always || o.d.keys.every(k => params[k] === o.set[k]);
     if (o.b) o.b.setAttribute("aria-pressed", on);
-    o.box.hidden = !on || !o.rows.length; if (on) o.rows.forEach(sync => sync());
+    o.box.hidden = !on; if (on) { o.rows.forEach(sync => sync()); if (o.note) o.note.textContent = o.about(); }
   });
+  STEPS.forEach(s => { s.text.textContent = s.now(); });
+}
+
+/* ---------- guide ---------- */
+const TOUR = [
+  ["scene", "Questa è la mansarda", "Trascina per girare intorno, scorri o pizzica per ingrandire. I pulsanti qui sopra ti portano in punti diversi della stanza."],
+  ["controls", "Qui scegli i mobili", "Sono quattro scelte. Aprine una: vedi le alternative, che cosa comportano e le misure. La stanza cambia subito."],
+  ["wood", "Il colore vale per tutto", "Qui scegli il legno o il colore dei mobili, e come finire i bordi."],
+  ["share", "Quando hai finito", "Questo pulsante crea un link con le tue scelte, da mandare in un messaggio. Intanto restano salvate in questo browser."]];
+let tourAt = -1;
+function showTour(n) {
+  const on = n >= 0 && n < TOUR.length;
+  if (!on && tourAt >= 0) { try { localStorage.setItem("guida", "vista"); } catch (e) { /* private browsing */ } $("guide").focus(); }
+  tourAt = on ? n : -1; $("tour").hidden = !on; if (!on) return;
+  const [id, title, text] = TOUR[n], r = $(id).getBoundingClientRect(), spot = $("tourSpot").style, card = $("tourCard"), gap = 14;
+  spot.left = r.left + "px"; spot.top = r.top + "px"; spot.width = r.width + "px"; spot.height = r.height + "px";
+  $("tourTitle").textContent = title; $("tourText").textContent = text; $("tourCount").textContent = (n + 1) + " di " + TOUR.length;
+  $("tourSkip").hidden = n === TOUR.length - 1; $("tourNext").textContent = n === TOUR.length - 1 ? "Inizia" : "Avanti";
+  // Beside, below or above what it points at; over it only when that fills the window.
+  const w = card.offsetWidth, h = card.offsetHeight, fit = (v, max) => Math.max(12, Math.min(v, max - 12));
+  const [x, y] = r.right + gap + w < innerWidth ? [r.right + gap, r.top + 20] : r.bottom + gap + h < innerHeight ? [r.left, r.bottom + gap] : r.top - gap - h > 0 ? [r.left, r.top - gap - h] : [r.left + (r.width - w) / 2, r.bottom - h - 20];
+  card.style.left = fit(x, innerWidth - w) + "px"; card.style.top = fit(y, innerHeight - h) + "px";
+  $("tourNext").focus();
+}
+function setUpTour() {
+  $("guide").onclick = () => { $("wood").open = false; $("controls").scrollTop = 0; showTour(0); };
+  $("tourNext").onclick = () => showTour(tourAt + 1); $("tourSkip").onclick = () => showTour(-1);
+  $("tour").onkeydown = e => {
+    if (e.key === "Escape") showTour(-1);
+    if (e.key === "Tab") { e.preventDefault(); (document.activeElement === $("tourNext") && !$("tourSkip").hidden ? $("tourSkip") : $("tourNext")).focus(); }
+  };
+  addEventListener("resize", () => { if (tourAt >= 0) showTour(tourAt); });
+  let seen = true; try { seen = !!localStorage.getItem("guida"); } catch (e) { /* private browsing: no guide every time */ }
+  if (!seen && !WORKSHOP && !location.hash) showTour(0);   // whoever opens a link first wants to see that design
 }
 /** Every option is pictured on the current design, one at a time, when nothing else is moving. */
 function drawChoices() {
-  const token = ++drawingToken, todo = options.filter(o => o.b);
+  const token = ++drawingToken, todo = options.filter(o => o.b).sort((a, b) => !!b.b.offsetParent - !!a.b.offsetParent);   // first those on screen
   setTimeout(function next() {
     if (token !== drawingToken || !todo.length || current !== "3d") return;
     whenStill(() => {
@@ -1322,7 +1437,7 @@ function setUpSending() {
   $("received").querySelector("button").onclick = () => { $("received").hidden = true; };
   $("restart").onclick = () => {
     if (!confirm("Tornare al design iniziale? Le tue scelte andranno perse.")) return;
-    params = Object.assign({}, START); history.replaceState(null, "", location.href.split("#")[0]); $("received").hidden = true; $("focus").value = "all"; $("open").value = 0; syncFields(); update(); tab("3d"); view("iso");
+    params = Object.assign({}, START); history.replaceState(null, "", location.href.split("#")[0]); $("received").hidden = true; $("focus").value = "all"; $("open").value = 0; syncFields(); update(); tab("3d"); openStep(null); view("iso");
   };
 }
 
@@ -1424,7 +1539,7 @@ if (WORKSHOP) { document.body.classList.add("workshop"); document.title = $("tit
 const received = location.hash.match(/(?:^#|&)d=([\w-]+)/);
 if (received) openLink(received[1]); else recall();
 addEventListener("hashchange", () => { const q = location.hash.match(/(?:^#|&)d=([\w-]+)/); if (q) { openLink(q[1]); syncFields(); update(); } });
-$("tip").textContent = HELP; buildColors(); buildControls(); buildChoices(); setUpSending(); syncFields(); initScene(); update(); resize(); view("iso"); $("taking").hidden = $("play").hidden = true;
+$("tip").textContent = HELP; buildColors(); buildControls(); buildChoices(); setUpSending(); syncFields(); initScene(); update(); resize(); view("iso"); $("taking").hidden = $("play").hidden = true; setUpTour();
 // Optional start state, for example index.html#tab=sheets or #explode=0.6&books
 location.hash.slice(1).split("&").forEach(h => {
   const [k, v] = h.split("=");
